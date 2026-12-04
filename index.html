@@ -162,8 +162,9 @@
               <h2 class="text-sm font-semibold">38-Day Java DSA Sprint</h2>
               <span class="text-xs font-mono text-zinc-500 dark:text-zinc-400">Dec 4, 2026 → Jan 10, 2027</span>
             </div>
-            <p class="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">
-              Click any day to inspect or work ahead for Overdrive consistency bonus.
+            <p class="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5 flex flex-wrap items-center gap-2">
+              <span>Day &amp; timer roll over at <span class="font-mono text-zinc-700 dark:text-zinc-300">4:00 AM</span> (late-night sessions count for previous day).</span>
+              <span id="late-night-pill" class="hidden text-[10px] font-mono px-2 py-0.5 rounded-full bg-indigo-500/15 text-indigo-600 dark:text-indigo-400">Late-Night Session</span>
             </p>
           </div>
           <div class="flex items-center gap-4 text-xs">
@@ -452,6 +453,12 @@
               <span>Mark Solved</span>
             </button>
           </div>
+
+          <div class="mt-5 pt-4 border-t border-zinc-100 dark:border-zinc-800/80 flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-xs text-zinc-500 dark:text-zinc-400 font-mono">
+            <span>Today's Focus: <strong id="daily-focus-total" class="text-zinc-800 dark:text-zinc-200">0m</strong></span>
+            <span>·</span>
+            <span id="timer-reset-countdown">Resets daily at 4:00 AM</span>
+          </div>
         </div>
 
         <!-- Relaxing Ambient Soundscapes (Web Audio API) -->
@@ -656,6 +663,7 @@ const JAVA_IDIOMS = [
 // ==================== 38-DAY JAVA DSA PLAN (DEC 4, 2026 – JAN 10, 2027) ====================
 // Strictly <= 3 problems/day when Medium/Hard present; up to 5 ONLY when all problems are Easy.
 const SPRINT_START_ISO = "2026-12-04";
+const DAY_ROLLOVER_HOUR = 4; // Day & timer roll over at 4:00 AM local time
 
 const SPRINT_DAYS = [
   {
@@ -1048,6 +1056,8 @@ function loadState() {
     solved: {},
     habits: {},
     focusSessions: 0,
+    dailyFocusSec: 0,
+    lastTimerResetStudyDate: null,
     spentCoins: 0,
     customPrizes: [],
     redemptions: [],
@@ -1083,7 +1093,15 @@ let selectedDay = getTodaySprintDay();
 let selectedCompany = "All";
 let expandedHints = {};
 
-// ==================== DATE & SPRINT HELPERS ====================
+// ==================== DATE & 4:00 AM ROLLOVER HELPERS ====================
+function getEffectiveStudyDate(now = new Date()) {
+  const shifted = new Date(now.getTime());
+  if (shifted.getHours() < DAY_ROLLOVER_HOUR) {
+    shifted.setDate(shifted.getDate() - 1);
+  }
+  return new Date(shifted.getFullYear(), shifted.getMonth(), shifted.getDate());
+}
+
 function getLocalISODate(d = new Date()) {
   const yr = d.getFullYear();
   const mo = String(d.getMonth() + 1).padStart(2, "0");
@@ -1091,12 +1109,74 @@ function getLocalISODate(d = new Date()) {
   return `${yr}-${mo}-${dy}`;
 }
 
-function getTodaySprintDay() {
+function getEffectiveStudyDateISO(now = new Date()) {
+  return getLocalISODate(getEffectiveStudyDate(now));
+}
+
+function getTodaySprintDay(now = new Date()) {
   const start = new Date(SPRINT_START_ISO + "T00:00:00");
-  const now = new Date();
-  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-  const diffDays = Math.floor((today - start) / (1000 * 60 * 60 * 24)) + 1;
+  const effectiveDay = getEffectiveStudyDate(now);
+  const diffDays = Math.floor((effectiveDay - start) / (1000 * 60 * 60 * 24)) + 1;
   return Math.max(1, Math.min(SPRINT_DAYS.length, diffDays));
+}
+
+function formatDurationCompact(sec) {
+  const totalMin = Math.floor(Math.max(0, sec) / 60);
+  const h = Math.floor(totalMin / 60);
+  const m = totalMin % 60;
+  return h > 0 ? `${h}h ${m}m` : `${m}m`;
+}
+
+function checkDaily4AMReset(isInit = false) {
+  const effectiveISO = getEffectiveStudyDateISO();
+  if (!state.lastTimerResetStudyDate) {
+    state.lastTimerResetStudyDate = effectiveISO;
+    saveState();
+    return false;
+  }
+  if (state.lastTimerResetStudyDate !== effectiveISO) {
+    state.lastTimerResetStudyDate = effectiveISO;
+    state.dailyFocusSec = 0;
+    saveState();
+    resetTimer();
+    if (!isInit) {
+      selectedDay = getTodaySprintDay();
+      showToast("4:00 AM rollover — new study day started and focus timer reset.", "info");
+      renderAll();
+    }
+    return true;
+  }
+  return false;
+}
+
+function update4AMIndicators() {
+  const now = new Date();
+  const isLateNight = now.getHours() < DAY_ROLLOVER_HOUR;
+  const pill = document.getElementById("late-night-pill");
+  if (pill) {
+    if (isLateNight) {
+      const effDate = formatShortDate(getEffectiveStudyDateISO(now));
+      pill.textContent = `Late-Night Mode · Counting for ${effDate}`;
+      pill.classList.remove("hidden");
+    } else {
+      pill.classList.add("hidden");
+    }
+  }
+
+  const focusTotalEl = document.getElementById("daily-focus-total");
+  if (focusTotalEl) {
+    focusTotalEl.textContent = formatDurationCompact(state.dailyFocusSec || 0);
+  }
+
+  const resetEl = document.getElementById("timer-reset-countdown");
+  if (resetEl) {
+    const nextReset = new Date(now.getFullYear(), now.getMonth(), now.getDate(), DAY_ROLLOVER_HOUR, 0, 0);
+    if (nextReset <= now) nextReset.setDate(nextReset.getDate() + 1);
+    const diffMin = Math.ceil((nextReset - now) / 60000);
+    const hrs = Math.floor(diffMin / 60);
+    const mins = diffMin % 60;
+    resetEl.textContent = `Resets at 4:00 AM (in ${hrs}h ${mins}m)`;
+  }
 }
 
 function formatReadableDate(iso) {
@@ -1465,6 +1545,9 @@ function toggleTimer() {
   timerRunning = true;
   updateTimerUI();
   timerInterval = setInterval(() => {
+    if (checkDaily4AMReset(false)) return;
+    state.dailyFocusSec = (state.dailyFocusSec || 0) + 1;
+    if (state.dailyFocusSec % 15 === 0) saveState();
     if (timerMode === "countdown") {
       timerSeconds--;
       if (timerSeconds <= 0) {
@@ -1481,6 +1564,7 @@ function toggleTimer() {
       timerSeconds++;
     }
     updateTimerUI();
+    update4AMIndicators();
   }, 1000);
 }
 
@@ -1541,7 +1625,7 @@ function updateReminderCountdown() {
   const target = new Date(now.getFullYear(), now.getMonth(), now.getDate(), hh, mm, 0);
   if (target <= now) {
     // Check if we just crossed the reminder minute today
-    const todayStr = getLocalISODate(now);
+    const todayStr = getEffectiveStudyDateISO(now);
     if (now.getHours() === hh && now.getMinutes() === mm && state.reminder.lastNotifiedDate !== todayStr) {
       state.reminder.lastNotifiedDate = todayStr;
       saveState();
@@ -1579,7 +1663,7 @@ function toggleProblemSolved(problemId) {
   if (state.solved[problemId]) {
     delete state.solved[problemId];
   } else {
-    state.solved[problemId] = { dateSolved: getLocalISODate(), timeSpentSec: 0 };
+    state.solved[problemId] = { dateSolved: getEffectiveStudyDateISO(), timeSpentSec: 0 };
     const isNowDayComplete = dayObj.problems.every(p => Boolean(state.solved[p.id]));
     if (isNowDayComplete && !wasDayComplete) {
       celebrate();
@@ -2063,6 +2147,7 @@ function renderAll() {
   renderRewardsTab(metrics);
   renderToolkitTab();
   updateReminderCountdown();
+  update4AMIndicators();
   lucide.createIcons();
 }
 
@@ -2225,7 +2310,11 @@ function init() {
     showToast(`Daily reminder set for ${state.reminder.time}`, "info");
   });
   document.getElementById("test-reminder-btn").addEventListener("click", triggerDailyReminder);
-  setInterval(updateReminderCountdown, 15000);
+  setInterval(() => {
+    checkDaily4AMReset(false);
+    updateReminderCountdown();
+    update4AMIndicators();
+  }, 15000);
 
   // Focus Mode & Timer controls
   document.getElementById("zen-toggle-btn").addEventListener("click", () => {
@@ -2344,6 +2433,8 @@ function init() {
     }
   });
 
+  checkDaily4AMReset(true);
+  selectedDay = getTodaySprintDay();
   setTimerMode("countdown");
   switchTab("plan");
   renderAll();
