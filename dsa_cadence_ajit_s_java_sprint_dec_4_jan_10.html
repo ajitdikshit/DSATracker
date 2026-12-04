@@ -1,0 +1,2355 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DSA Cadence — Ajit's Java Sprint (Dec 4 – Jan 10)</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+            mono: ['JetBrains Mono', 'ui-monospace', 'SFMono-Regular', 'monospace'],
+          },
+          colors: {
+            surface: {
+              950: '#09090b',
+              900: '#111114',
+              850: '#18181c',
+              800: '#202026',
+              700: '#2c2c34',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    * { box-sizing: border-box; }
+    body { font-family: 'Inter', system-ui, -apple-system, sans-serif; }
+    .mono { font-family: 'JetBrains Mono', ui-monospace, monospace; }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(113, 113, 122, 0.35); border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(113, 113, 122, 0.6); }
+    @keyframes pulseSoft {
+      0%, 100% { opacity: 0.45; transform: scaleY(0.6); }
+      50% { opacity: 1; transform: scaleY(1.15); }
+    }
+    .wave-bar { animation: pulseSoft 1.2s ease-in-out infinite; }
+    .wave-bar:nth-child(2) { animation-delay: 0.2s; }
+    .wave-bar:nth-child(3) { animation-delay: 0.4s; }
+    .wave-bar:nth-child(4) { animation-delay: 0.6s; }
+    .zen-active #main-header,
+    .zen-active #quote-bar,
+    .zen-active #main-nav { display: none !important; }
+  </style>
+</head>
+<body class="bg-zinc-50 text-zinc-900 dark:bg-surface-950 dark:text-zinc-100 min-h-screen antialiased selection:bg-indigo-500/30">
+
+  <!-- Toast Notification Container -->
+  <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+  <!-- Top Header -->
+  <header id="main-header" class="sticky top-0 z-30 border-b border-zinc-200/80 dark:border-zinc-800/80 bg-white/85 dark:bg-surface-950/85 backdrop-blur-md">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-8 h-8 rounded-lg bg-indigo-600 text-white flex items-center justify-center font-mono text-sm font-semibold shrink-0 shadow-sm">
+          {}
+        </div>
+        <div class="min-w-0">
+          <div class="flex items-center gap-2">
+            <h1 class="text-sm sm:text-base font-semibold tracking-tight truncate">DSA Cadence</h1>
+            <span class="hidden sm:inline-flex text-[11px] font-mono px-1.5 py-0.5 rounded bg-zinc-100 dark:bg-surface-800 text-zinc-600 dark:text-zinc-400">Ajit · Java</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 sm:gap-3 shrink-0">
+        <!-- Consistency Pill -->
+        <button id="header-consistency-btn" type="button" title="View Consistency & Rewards"
+          class="flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium border border-zinc-200 dark:border-zinc-800 bg-zinc-100/80 dark:bg-surface-900 hover:border-indigo-500/50 transition">
+          <span id="header-consistency-dot" class="w-2 h-2 rounded-full bg-emerald-500"></span>
+          <span class="hidden md:inline text-zinc-500 dark:text-zinc-400">Consistency</span>
+          <span id="header-consistency-val" class="font-mono font-semibold">70</span>
+        </button>
+
+        <!-- Coins Pill -->
+        <button id="header-coins-btn" type="button" title="Open Rewards Shop"
+          class="flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium border border-zinc-200 dark:border-zinc-800 bg-zinc-100/80 dark:bg-surface-900 hover:border-amber-500/50 transition">
+          <i data-lucide="coins" class="w-3.5 h-3.5 text-amber-500"></i>
+          <span id="header-coins-val" class="font-mono font-semibold">0</span>
+        </button>
+
+        <!-- Quick Focus Mode -->
+        <button id="header-focus-btn" type="button"
+          class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-indigo-600 hover:bg-indigo-500 text-white transition shadow-sm">
+          <i data-lucide="headphones" class="w-3.5 h-3.5"></i>
+          <span class="hidden sm:inline">Focus</span>
+        </button>
+
+        <!-- Theme Toggle -->
+        <button id="theme-toggle-btn" type="button" title="Toggle Dark/Light Theme"
+          class="p-1.5 rounded-lg border border-zinc-200 dark:border-zinc-800 text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 hover:bg-zinc-100 dark:hover:bg-surface-800 transition">
+          <i id="theme-icon-sun" data-lucide="sun" class="w-4 h-4 hidden dark:block"></i>
+          <i id="theme-icon-moon" data-lucide="moon" class="w-4 h-4 block dark:hidden"></i>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Subtle High-Impact Quote Bar -->
+  <div id="quote-bar" class="border-b border-zinc-200/70 dark:border-zinc-800/60 bg-zinc-100/60 dark:bg-surface-900/50">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 py-2.5 flex items-center justify-between gap-3">
+      <div class="flex items-start sm:items-center gap-2.5 min-w-0 text-xs sm:text-sm">
+        <span class="text-indigo-500 dark:text-indigo-400 font-mono text-xs shrink-0 mt-0.5 sm:mt-0">//</span>
+        <p class="text-zinc-700 dark:text-zinc-300 leading-snug">
+          <span id="quote-text" class="italic"></span>
+          <span id="quote-author" class="ml-1.5 text-zinc-500 dark:text-zinc-500 font-medium not-italic"></span>
+        </p>
+      </div>
+      <button id="next-quote-btn" type="button" title="Next quote"
+        class="p-1.5 rounded-md text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-100 hover:bg-zinc-200/60 dark:hover:bg-surface-800 transition shrink-0">
+        <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+      </button>
+    </div>
+  </div>
+
+  <!-- Navigation Tabs -->
+  <nav id="main-nav" class="border-b border-zinc-200 dark:border-zinc-800 bg-white dark:bg-surface-950">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 flex items-center gap-1 overflow-x-auto no-scrollbar">
+      <button type="button" data-tab="plan" class="nav-tab px-3.5 py-3 text-xs sm:text-sm font-medium border-b-2 transition whitespace-nowrap flex items-center gap-1.5">
+        <i data-lucide="check-square" class="w-4 h-4"></i>
+        <span>Daily Plan</span>
+      </button>
+      <button type="button" data-tab="companies" class="nav-tab px-3.5 py-3 text-xs sm:text-sm font-medium border-b-2 transition whitespace-nowrap flex items-center gap-1.5">
+        <i data-lucide="building-2" class="w-4 h-4"></i>
+        <span>Companies</span>
+      </button>
+      <button type="button" data-tab="focus" class="nav-tab px-3.5 py-3 text-xs sm:text-sm font-medium border-b-2 transition whitespace-nowrap flex items-center gap-1.5">
+        <i data-lucide="timer" class="w-4 h-4"></i>
+        <span>Focus Mode</span>
+      </button>
+      <button type="button" data-tab="rewards" class="nav-tab px-3.5 py-3 text-xs sm:text-sm font-medium border-b-2 transition whitespace-nowrap flex items-center gap-1.5">
+        <i data-lucide="trophy" class="w-4 h-4"></i>
+        <span>Rewards</span>
+      </button>
+      <button type="button" data-tab="toolkit" class="nav-tab px-3.5 py-3 text-xs sm:text-sm font-medium border-b-2 transition whitespace-nowrap flex items-center gap-1.5">
+        <i data-lucide="code-2" class="w-4 h-4"></i>
+        <span>Java Toolkit</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- Main Content -->
+  <main class="max-w-6xl mx-auto px-4 sm:px-6 py-6">
+
+    <!-- ==================== TAB 1: DAILY PLAN ==================== -->
+    <section id="view-plan" class="tab-view space-y-6">
+      <!-- Top Sprint Progress + 38-Day Calendar Strip -->
+      <div class="rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-surface-900 p-4 sm:p-5">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+          <div>
+            <div class="flex items-center gap-2">
+              <h2 class="text-sm font-semibold">38-Day Java DSA Sprint</h2>
+              <span class="text-xs font-mono text-zinc-500 dark:text-zinc-400">Dec 4, 2026 → Jan 10, 2027</span>
+            </div>
+            <p class="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">
+              Click any day to inspect or work ahead for Overdrive consistency bonus.
+            </p>
+          </div>
+          <div class="flex items-center gap-4 text-xs">
+            <div class="text-right">
+              <span id="sprint-solved-count" class="font-mono font-semibold text-sm text-indigo-600 dark:text-indigo-400">0 / 119</span>
+              <span class="text-zinc-500 dark:text-zinc-400 ml-1">solved</span>
+            </div>
+            <button id="jump-today-btn" type="button"
+              class="px-2.5 py-1.5 rounded-lg text-xs font-medium border border-zinc-200 dark:border-zinc-700 hover:bg-zinc-100 dark:hover:bg-surface-800 transition">
+              Jump to Today
+            </button>
+          </div>
+        </div>
+
+        <!-- 38-Day Strip -->
+        <div id="calendar-strip" class="grid grid-cols-7 sm:grid-cols-10 md:grid-cols-13 lg:grid-cols-[repeat(19,minmax(0,1fr))] gap-1.5"></div>
+
+        <!-- Legend -->
+        <div class="flex flex-wrap items-center gap-x-4 gap-y-1.5 mt-3.5 pt-3 border-t border-zinc-100 dark:border-zinc-800/80 text-[11px] text-zinc-500 dark:text-zinc-400">
+          <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-emerald-500"></span>Completed</span>
+          <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-amber-500/80"></span>In Progress</span>
+          <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-rose-500/80"></span>Missed</span>
+          <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-violet-500"></span>Extra / Ahead</span>
+          <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm border border-zinc-300 dark:border-zinc-700 bg-zinc-100 dark:bg-surface-850"></span>Upcoming</span>
+        </div>
+      </div>
+
+      <!-- Two-Column Workspace -->
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <!-- Left (2 cols): Selected Day Checklist -->
+        <div class="lg:col-span-2 space-y-4">
+          <div class="rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-surface-900 p-5">
+            <div class="flex flex-wrap items-start justify-between gap-3 pb-4 border-b border-zinc-100 dark:border-zinc-800">
+              <div>
+                <div class="flex items-center gap-2">
+                  <span id="day-badge" class="font-mono text-xs px-2 py-0.5 rounded-md bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 font-medium">Day 1</span>
+                  <span id="day-date-label" class="text-xs text-zinc-500 dark:text-zinc-400 font-mono"></span>
+                  <span id="day-status-pill" class="text-[11px] px-2 py-0.5 rounded-full font-medium"></span>
+                </div>
+                <h2 id="day-topic-title" class="text-lg font-semibold mt-1.5 tracking-tight"></h2>
+                <p id="day-topic-note" class="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5"></p>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <button id="prev-day-btn" type="button" title="Previous Day"
+                  class="p-2 rounded-lg border border-zinc-200 dark:border-zinc-800 hover:bg-zinc-100 dark:hover:bg-surface-800 transition">
+                  <i data-lucide="chevron-left" class="w-4 h-4"></i>
+                </button>
+                <button id="next-day-btn" type="button" title="Next Day"
+                  class="p-2 rounded-lg border border-zinc-200 dark:border-zinc-800 hover:bg-zinc-100 dark:hover:bg-surface-800 transition">
+                  <i data-lucide="chevron-right" class="w-4 h-4"></i>
+                </button>
+              </div>
+            </div>
+
+            <!-- Day Progress Bar -->
+            <div class="mt-4 mb-5">
+              <div class="flex items-center justify-between text-xs mb-1.5">
+                <span class="text-zinc-500 dark:text-zinc-400">Daily Problem Quota</span>
+                <span id="day-quota-text" class="font-mono font-medium">0 / 5</span>
+              </div>
+              <div class="h-1.5 rounded-full bg-zinc-100 dark:bg-surface-800 overflow-hidden">
+                <div id="day-progress-bar" class="h-full bg-indigo-600 dark:bg-indigo-500 rounded-full transition-all duration-300" style="width: 0%"></div>
+              </div>
+            </div>
+
+            <!-- Problem Cards Container -->
+            <div id="day-problems-list" class="space-y-3"></div>
+          </div>
+
+          <!-- Daily Study Habits Checklist -->
+          <div class="rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-surface-900 p-5">
+            <div class="flex items-center justify-between mb-3">
+              <div>
+                <h3 class="text-sm font-semibold">Daily Java Engineering Habits</h3>
+                <p class="text-xs text-zinc-500 dark:text-zinc-400">+5 XP each · Reinforces interview-ready habits</p>
+              </div>
+              <span id="habits-count" class="text-xs font-mono text-zinc-500 dark:text-zinc-400">0 / 3</span>
+            </div>
+            <div id="daily-habits-list" class="space-y-2"></div>
+          </div>
+        </div>
+
+        <!-- Right (1 col): Consistency Score + Daily Reminder + Sync -->
+        <div class="space-y-4">
+          <!-- Consistency Score Card -->
+          <div class="rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-surface-900 p-5">
+            <div class="flex items-center justify-between mb-3">
+              <h3 class="text-sm font-semibold">Consistency Score</h3>
+              <span id="consistency-tier" class="text-[11px] font-mono px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">Ready</span>
+            </div>
+            <div class="flex items-baseline gap-2">
+              <span id="consistency-score-big" class="text-4xl font-mono font-bold tracking-tight">70</span>
+              <span class="text-xs text-zinc-500 dark:text-zinc-400 font-mono">/ 100 (120 max)</span>
+            </div>
+            <div class="h-2 rounded-full bg-zinc-100 dark:bg-surface-800 overflow-hidden mt-3">
+              <div id="consistency-bar" class="h-full bg-emerald-500 rounded-full transition-all duration-300" style="width: 70%"></div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2.5 mt-4 text-xs">
+              <div class="p-2.5 rounded-xl bg-zinc-50 dark:bg-surface-850 border border-zinc-100 dark:border-zinc-800/80">
+                <div class="text-zinc-500 dark:text-zinc-400">Streak</div>
+                <div id="stat-streak" class="font-mono font-semibold text-base mt-0.5">0d</div>
+              </div>
+              <div class="p-2.5 rounded-xl bg-zinc-50 dark:bg-surface-850 border border-zinc-100 dark:border-zinc-800/80">
+                <div class="text-zinc-500 dark:text-zinc-400">Days Cleared</div>
+                <div id="stat-days-cleared" class="font-mono font-semibold text-base mt-0.5">0 / 38</div>
+              </div>
+              <div class="p-2.5 rounded-xl bg-zinc-50 dark:bg-surface-850 border border-zinc-100 dark:border-zinc-800/80">
+                <div class="text-zinc-500 dark:text-zinc-400">Missed (-8)</div>
+                <div id="stat-missed" class="font-mono font-semibold text-base mt-0.5 text-rose-500">0</div>
+              </div>
+              <div class="p-2.5 rounded-xl bg-zinc-50 dark:bg-surface-850 border border-zinc-100 dark:border-zinc-800/80">
+                <div class="text-zinc-500 dark:text-zinc-400">Extra (+4)</div>
+                <div id="stat-extra" class="font-mono font-semibold text-base mt-0.5 text-violet-500">0</div>
+              </div>
+            </div>
+            <p class="text-[11px] text-zinc-500 dark:text-zinc-400 mt-3 leading-relaxed">
+              Missing a past day deducts <strong>8 pts</strong>. Solving problems ahead of schedule earns <strong>+4 pts</strong> each to recover or enter Overdrive (&gt;100).
+            </p>
+          </div>
+
+          <!-- Daily Reminder Widget -->
+          <div class="rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-surface-900 p-5">
+            <div class="flex items-center justify-between mb-3">
+              <div class="flex items-center gap-2">
+                <i data-lucide="bell" class="w-4 h-4 text-indigo-500"></i>
+                <h3 class="text-sm font-semibold">Daily Reminder</h3>
+              </div>
+              <label class="relative inline-flex items-center cursor-pointer">
+                <input id="reminder-toggle" type="checkbox" class="sr-only peer" checked />
+                <div class="w-9 h-5 bg-zinc-200 dark:bg-zinc-700 peer-checked:bg-indigo-600 rounded-full transition-colors after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:after:translate-x-4"></div>
+              </label>
+            </div>
+            <div class="flex items-center gap-2">
+              <input id="reminder-time-input" type="time" value="20:30"
+                class="flex-1 px-3 py-2 rounded-lg text-sm font-mono bg-zinc-50 dark:bg-surface-850 border border-zinc-200 dark:border-zinc-700 focus:outline-none focus:border-indigo-500" />
+              <button id="test-reminder-btn" type="button"
+                class="px-3 py-2 rounded-lg text-xs font-medium border border-zinc-200 dark:border-zinc-700 hover:bg-zinc-100 dark:hover:bg-surface-800 transition">
+                Test
+              </button>
+            </div>
+            <p id="reminder-countdown" class="text-xs text-zinc-500 dark:text-zinc-400 mt-2.5 font-mono">Next reminder in —</p>
+          </div>
+
+          <!-- Backup / Sync Card -->
+          <div class="rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-surface-900 p-4">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-semibold">Phone ↔ Laptop Sync</span>
+              <span class="text-[11px] text-zinc-500 dark:text-zinc-400">JSON Backup</span>
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <button id="export-data-btn" type="button"
+                class="flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border border-zinc-200 dark:border-zinc-700 hover:bg-zinc-100 dark:hover:bg-surface-800 transition">
+                <i data-lucide="download" class="w-3.5 h-3.5"></i> Export
+              </button>
+              <button id="import-data-btn" type="button"
+                class="flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border border-zinc-200 dark:border-zinc-700 hover:bg-zinc-100 dark:hover:bg-surface-800 transition">
+                <i data-lucide="upload" class="w-3.5 h-3.5"></i> Import
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: COMPANIES ==================== -->
+    <section id="view-companies" class="tab-view hidden space-y-5">
+      <div class="rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-surface-900 p-5">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+          <div>
+            <h2 class="text-base font-semibold">Company-Wise LeetCode Tracker</h2>
+            <p class="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">Synced with your 38-day plan · Filtered for product tech, fintech &amp; AI interviews</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <input id="company-search-input" type="text" placeholder="Search problem or #..."
+              class="px-3 py-1.5 rounded-lg text-xs bg-zinc-50 dark:bg-surface-850 border border-zinc-200 dark:border-zinc-700 focus:outline-none focus:border-indigo-500 w-44" />
+            <select id="company-diff-filter"
+              class="px-2.5 py-1.5 rounded-lg text-xs bg-zinc-50 dark:bg-surface-850 border border-zinc-200 dark:border-zinc-700 focus:outline-none">
+              <option value="All">All Difficulties</option>
+              <option value="Easy">Easy</option>
+              <option value="Medium">Medium</option>
+              <option value="Hard">Hard</option>
+            </select>
+            <select id="company-status-filter"
+              class="px-2.5 py-1.5 rounded-lg text-xs bg-zinc-50 dark:bg-surface-850 border border-zinc-200 dark:border-zinc-700 focus:outline-none">
+              <option value="All">All Status</option>
+              <option value="Todo">Unsolved</option>
+              <option value="Solved">Solved</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Company Pills -->
+        <div id="company-pills" class="flex flex-wrap gap-2 mb-5"></div>
+
+        <!-- Active Company Progress -->
+        <div id="company-progress-wrap" class="mb-4 p-3 rounded-xl bg-zinc-50 dark:bg-surface-850 border border-zinc-100 dark:border-zinc-800 flex items-center justify-between gap-4">
+          <div class="min-w-0 flex-1">
+            <div class="flex items-center justify-between text-xs mb-1">
+              <span id="active-company-name" class="font-semibold">All Companies</span>
+              <span id="active-company-ratio" class="font-mono text-zinc-500 dark:text-zinc-400">0 / 119</span>
+            </div>
+            <div class="h-1.5 rounded-full bg-zinc-200 dark:bg-surface-700 overflow-hidden">
+              <div id="active-company-bar" class="h-full bg-indigo-500 rounded-full transition-all duration-300" style="width: 0%"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Company Problems Table -->
+        <div id="company-problems-list" class="divide-y divide-zinc-100 dark:divide-zinc-800/80"></div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 3: FOCUS MODE ==================== -->
+    <section id="view-focus" class="tab-view hidden">
+      <div class="max-w-2xl mx-auto space-y-5">
+        <div class="rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-surface-900 p-6 sm:p-8 text-center relative">
+          <!-- Zen Toggle -->
+          <button id="zen-toggle-btn" type="button"
+            class="absolute top-4 right-4 flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-surface-800 transition">
+            <i data-lucide="maximize-2" class="w-3.5 h-3.5"></i>
+            <span id="zen-toggle-label">Zen Mode</span>
+          </button>
+
+          <!-- Problem Picker -->
+          <div class="max-w-md mx-auto mb-6 text-left">
+            <label for="focus-problem-select" class="block text-[11px] font-mono uppercase tracking-wider text-zinc-500 dark:text-zinc-400 mb-1.5">Active LeetCode Problem</label>
+            <div class="flex items-center gap-2">
+              <select id="focus-problem-select"
+                class="flex-1 min-w-0 px-3 py-2 rounded-xl text-xs sm:text-sm bg-zinc-50 dark:bg-surface-850 border border-zinc-200 dark:border-zinc-700 focus:outline-none focus:border-indigo-500"></select>
+              <a id="focus-problem-link" href="https://leetcode.com/problems/contains-duplicate/" target="_blank" rel="noopener noreferrer"
+                class="px-3 py-2 rounded-xl text-xs font-medium bg-zinc-100 dark:bg-surface-800 hover:bg-zinc-200 dark:hover:bg-surface-700 transition shrink-0 flex items-center gap-1">
+                <span>Open</span>
+                <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
+              </a>
+            </div>
+            <p id="focus-problem-hint" class="text-xs text-zinc-500 dark:text-zinc-400 mt-2 font-mono"></p>
+          </div>
+
+          <!-- Timer Mode Switch -->
+          <div class="inline-flex p-1 rounded-xl bg-zinc-100 dark:bg-surface-850 border border-zinc-200 dark:border-zinc-800 mb-6">
+            <button id="mode-countdown-btn" type="button" class="px-3.5 py-1.5 rounded-lg text-xs font-medium transition">Countdown</button>
+            <button id="mode-stopwatch-btn" type="button" class="px-3.5 py-1.5 rounded-lg text-xs font-medium transition">Stopwatch</button>
+          </div>
+
+          <!-- Circular Timer Ring -->
+          <div class="relative w-56 h-56 mx-auto flex items-center justify-center mb-6">
+            <svg class="w-full h-full -rotate-90" viewBox="0 0 200 200">
+              <circle cx="100" cy="100" r="88" fill="none" stroke="currentColor" stroke-width="6" class="text-zinc-200 dark:text-zinc-800" />
+              <circle id="timer-ring-progress" cx="100" cy="100" r="88" fill="none" stroke="currentColor" stroke-width="6"
+                stroke-linecap="round" stroke-dasharray="552.92" stroke-dashoffset="0"
+                class="text-indigo-600 dark:text-indigo-400 transition-all duration-500" />
+            </svg>
+            <div class="absolute inset-0 flex flex-col items-center justify-center">
+              <span id="timer-display" class="text-4xl sm:text-5xl font-mono font-semibold tracking-tight">25:00</span>
+              <span id="timer-status-text" class="text-xs text-zinc-500 dark:text-zinc-400 mt-1">Ready to focus</span>
+            </div>
+          </div>
+
+          <!-- Presets (Countdown only) -->
+          <div id="timer-presets-row" class="flex flex-wrap items-center justify-center gap-2 mb-6">
+            <button type="button" data-mins="25" class="preset-btn px-3 py-1.5 rounded-lg text-xs font-mono border border-zinc-200 dark:border-zinc-700 hover:border-indigo-500 transition">25m</button>
+            <button type="button" data-mins="45" class="preset-btn px-3 py-1.5 rounded-lg text-xs font-mono border border-zinc-200 dark:border-zinc-700 hover:border-indigo-500 transition">45m</button>
+            <button type="button" data-mins="60" class="preset-btn px-3 py-1.5 rounded-lg text-xs font-mono border border-zinc-200 dark:border-zinc-700 hover:border-indigo-500 transition">60m</button>
+            <div class="flex items-center gap-1 ml-1">
+              <input id="custom-mins-input" type="number" min="1" max="180" value="35"
+                class="w-16 px-2 py-1.5 rounded-lg text-xs font-mono text-center bg-zinc-50 dark:bg-surface-850 border border-zinc-200 dark:border-zinc-700 focus:outline-none focus:border-indigo-500" />
+              <button id="set-custom-mins-btn" type="button" class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-zinc-100 dark:bg-surface-800 hover:bg-zinc-200 dark:hover:bg-surface-700 transition">Set</button>
+            </div>
+          </div>
+
+          <!-- Controls -->
+          <div class="flex items-center justify-center gap-3">
+            <button id="timer-start-btn" type="button"
+              class="px-7 py-2.5 rounded-xl text-sm font-semibold bg-indigo-600 hover:bg-indigo-500 text-white transition shadow-sm flex items-center gap-2">
+              <i id="timer-play-icon" data-lucide="play" class="w-4 h-4"></i>
+              <span id="timer-start-label">Start</span>
+            </button>
+            <button id="timer-reset-btn" type="button"
+              class="px-4 py-2.5 rounded-xl text-sm font-medium border border-zinc-200 dark:border-zinc-700 hover:bg-zinc-100 dark:hover:bg-surface-800 transition">
+              Reset
+            </button>
+            <button id="timer-mark-solved-btn" type="button"
+              class="px-4 py-2.5 rounded-xl text-sm font-medium bg-emerald-600/10 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-600/20 border border-emerald-500/20 transition flex items-center gap-1.5">
+              <i data-lucide="check" class="w-4 h-4"></i>
+              <span>Mark Solved</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Relaxing Ambient Soundscapes (Web Audio API) -->
+        <div class="rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-surface-900 p-5">
+          <div class="flex items-center justify-between mb-4">
+            <div class="flex items-center gap-2">
+              <i data-lucide="volume-2" class="w-4 h-4 text-indigo-500"></i>
+              <div>
+                <h3 class="text-sm font-semibold">Relaxing Focus Soundscapes</h3>
+                <p class="text-xs text-zinc-500 dark:text-zinc-400">Synthesized live in-browser · Click any sound to play</p>
+              </div>
+            </div>
+            <div id="audio-wave" class="hidden items-end gap-0.5 h-4">
+              <span class="wave-bar w-1 h-full bg-indigo-500 rounded-full"></span>
+              <span class="wave-bar w-1 h-3/4 bg-indigo-500 rounded-full"></span>
+              <span class="wave-bar w-1 h-full bg-indigo-500 rounded-full"></span>
+              <span class="wave-bar w-1 h-2/3 bg-indigo-500 rounded-full"></span>
+            </div>
+          </div>
+
+          <div id="sound-grid" class="grid grid-cols-2 sm:grid-cols-5 gap-2.5 mb-4"></div>
+
+          <div class="flex items-center gap-3 pt-3 border-t border-zinc-100 dark:border-zinc-800">
+            <button id="sound-mute-btn" type="button"
+              class="p-2 rounded-lg border border-zinc-200 dark:border-zinc-700 hover:bg-zinc-100 dark:hover:bg-surface-800 transition">
+              <i id="mute-icon" data-lucide="volume-2" class="w-4 h-4"></i>
+            </button>
+            <input id="sound-volume-slider" type="range" min="0" max="100" value="45"
+              class="flex-1 accent-indigo-600 cursor-pointer" />
+            <span id="sound-volume-val" class="text-xs font-mono text-zinc-500 dark:text-zinc-400 w-9 text-right">45%</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 4: REWARDS & PRIZES ==================== -->
+    <section id="view-rewards" class="tab-view hidden space-y-6">
+      <!-- Top XP & Coins Banner -->
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div class="rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-surface-900 p-5">
+          <div class="flex items-center justify-between text-xs text-zinc-500 dark:text-zinc-400">
+            <span>Engineer Rank</span>
+            <span id="rank-xp-next" class="font-mono">0 / 300 XP</span>
+          </div>
+          <div id="rank-title" class="text-lg font-semibold mt-1">Level 1 · Warmup</div>
+          <div class="h-1.5 rounded-full bg-zinc-100 dark:bg-surface-800 overflow-hidden mt-3">
+            <div id="rank-xp-bar" class="h-full bg-indigo-500 rounded-full transition-all duration-300" style="width: 0%"></div>
+          </div>
+        </div>
+        <div class="rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-surface-900 p-5">
+          <div class="text-xs text-zinc-500 dark:text-zinc-400">Available Reward Coins</div>
+          <div class="flex items-center gap-2 mt-1">
+            <i data-lucide="coins" class="w-5 h-5 text-amber-500"></i>
+            <span id="rewards-coins-big" class="text-2xl font-mono font-bold">0</span>
+          </div>
+          <p class="text-[11px] text-zinc-500 dark:text-zinc-400 mt-2">Easy +15 · Med +30 · Hard +55 · Full Day +40</p>
+        </div>
+        <div class="rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-surface-900 p-5">
+          <div class="text-xs text-zinc-500 dark:text-zinc-400">Focus Sessions Completed</div>
+          <div id="rewards-focus-count" class="text-2xl font-mono font-bold mt-1">0</div>
+          <p class="text-[11px] text-zinc-500 dark:text-zinc-400 mt-2">+25 XP &amp; +20 Coins per finished session</p>
+        </div>
+      </div>
+
+      <!-- Prize Shop -->
+      <div class="rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-surface-900 p-5">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+          <div>
+            <h2 class="text-base font-semibold">Real-World Prize Shop</h2>
+            <p class="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">Spend earned Coins on guilt-free rewards — or add your own custom prizes</p>
+          </div>
+          <button id="open-custom-prize-btn" type="button"
+            class="px-3 py-1.5 rounded-lg text-xs font-medium bg-indigo-600 hover:bg-indigo-500 text-white transition flex items-center gap-1.5">
+            <i data-lucide="plus" class="w-3.5 h-3.5"></i> Add Custom Prize
+          </button>
+        </div>
+
+        <!-- Inline Add Custom Prize Form (toggleable) -->
+        <form id="custom-prize-form" class="hidden mb-5 p-4 rounded-xl bg-zinc-50 dark:bg-surface-850 border border-zinc-200 dark:border-zinc-700 grid grid-cols-1 sm:grid-cols-4 gap-3">
+          <input id="prize-title-input" type="text" required placeholder="Prize name (e.g. Late-night coffee run)"
+            class="sm:col-span-2 px-3 py-2 rounded-lg text-xs bg-white dark:bg-surface-900 border border-zinc-200 dark:border-zinc-700 focus:outline-none focus:border-indigo-500" />
+          <input id="prize-cost-input" type="number" required min="10" max="5000" value="100" placeholder="Coins"
+            class="px-3 py-2 rounded-lg text-xs font-mono bg-white dark:bg-surface-900 border border-zinc-200 dark:border-zinc-700 focus:outline-none focus:border-indigo-500" />
+          <button type="submit" class="px-3 py-2 rounded-lg text-xs font-semibold bg-indigo-600 hover:bg-indigo-500 text-white transition">Save Prize</button>
+        </form>
+
+        <div id="prize-shop-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5"></div>
+      </div>
+
+      <!-- Milestone Badges & Redemption History -->
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div class="lg:col-span-2 rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-surface-900 p-5">
+          <h3 class="text-sm font-semibold mb-3.5">Milestone Badges</h3>
+          <div id="badges-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+        </div>
+        <div class="rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-surface-900 p-5">
+          <h3 class="text-sm font-semibold mb-3.5">Claimed Prizes Log</h3>
+          <div id="redemption-log" class="space-y-2 text-xs text-zinc-500 dark:text-zinc-400"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 5: JAVA DSA TOOLKIT ==================== -->
+    <section id="view-toolkit" class="tab-view hidden space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <!-- Java Collections Complexity -->
+        <div class="rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-surface-900 p-5">
+          <h2 class="text-base font-semibold mb-1">Java Collections Cheat Sheet</h2>
+          <p class="text-xs text-zinc-500 dark:text-zinc-400 mb-4">Prefer <code class="mono">ArrayDeque</code> over legacy <code class="mono">Stack</code> and <code class="mono">HashMap</code> over <code class="mono">Hashtable</code>.</p>
+          <div class="overflow-x-auto">
+            <table class="w-full text-xs text-left">
+              <thead>
+                <tr class="border-b border-zinc-200 dark:border-zinc-800 text-zinc-500 dark:text-zinc-400">
+                  <th class="py-2 pr-3 font-medium">Structure</th>
+                  <th class="py-2 pr-3 font-medium">Get/Peek</th>
+                  <th class="py-2 pr-3 font-medium">Insert</th>
+                  <th class="py-2 font-medium">Best DSA Use</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-zinc-100 dark:divide-zinc-800/70 font-mono">
+                <tr><td class="py-2.5 pr-3 text-indigo-600 dark:text-indigo-400">ArrayList</td><td class="py-2.5 pr-3">O(1)</td><td class="py-2.5 pr-3">O(1)*</td><td class="py-2.5 font-sans text-zinc-600 dark:text-zinc-300">Dynamic arrays, adjacency lists</td></tr>
+                <tr><td class="py-2.5 pr-3 text-indigo-600 dark:text-indigo-400">ArrayDeque</td><td class="py-2.5 pr-3">O(1)</td><td class="py-2.5 pr-3">O(1)*</td><td class="py-2.5 font-sans text-zinc-600 dark:text-zinc-300">Stack (push/pop), Queue (offer/poll), Monotonic Deque</td></tr>
+                <tr><td class="py-2.5 pr-3 text-indigo-600 dark:text-indigo-400">HashMap</td><td class="py-2.5 pr-3">O(1)*</td><td class="py-2.5 pr-3">O(1)*</td><td class="py-2.5 font-sans text-zinc-600 dark:text-zinc-300">Frequency maps, prefix sums, O(1) lookup</td></tr>
+                <tr><td class="py-2.5 pr-3 text-indigo-600 dark:text-indigo-400">TreeMap</td><td class="py-2.5 pr-3">O(log n)</td><td class="py-2.5 pr-3">O(log n)</td><td class="py-2.5 font-sans text-zinc-600 dark:text-zinc-300">Sorted keys, floorKey / ceilingKey, intervals</td></tr>
+                <tr><td class="py-2.5 pr-3 text-indigo-600 dark:text-indigo-400">PriorityQueue</td><td class="py-2.5 pr-3">O(1)</td><td class="py-2.5 pr-3">O(log n)</td><td class="py-2.5 font-sans text-zinc-600 dark:text-zinc-300">Min/Max Heap, Top-K, Dijkstra, Median Stream</td></tr>
+                <tr><td class="py-2.5 pr-3 text-indigo-600 dark:text-indigo-400">StringBuilder</td><td class="py-2.5 pr-3">O(1)</td><td class="py-2.5 pr-3">O(1)*</td><td class="py-2.5 font-sans text-zinc-600 dark:text-zinc-300">String building in loops (avoids O(n²) copies)</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Essential Java DSA Idioms -->
+        <div class="rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-surface-900 p-5">
+          <h2 class="text-base font-semibold mb-1">High-Speed Java DSA Idioms</h2>
+          <p class="text-xs text-zinc-500 dark:text-zinc-400 mb-4">Click any snippet to copy directly to your clipboard.</p>
+          <div id="java-idioms-list" class="space-y-2.5"></div>
+        </div>
+      </div>
+
+      <!-- Topic-by-Topic Progress -->
+      <div class="rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-surface-900 p-5">
+        <h3 class="text-sm font-semibold mb-4">Complete DSA Syllabus Coverage (16 Topics)</h3>
+        <div id="topic-coverage-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3"></div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Import/Export Modal -->
+  <div id="sync-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/60 backdrop-blur-sm p-4">
+    <div class="w-full max-w-md rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-surface-900 p-5 shadow-xl">
+      <div class="flex items-center justify-between mb-3">
+        <h3 id="sync-modal-title" class="text-sm font-semibold">Import / Export Progress</h3>
+        <button id="close-sync-modal" type="button" class="p-1 rounded-lg hover:bg-zinc-100 dark:hover:bg-surface-800">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <p id="sync-modal-desc" class="text-xs text-zinc-500 dark:text-zinc-400 mb-3"></p>
+      <textarea id="sync-textarea" rows="6" class="w-full p-3 rounded-xl text-xs font-mono bg-zinc-50 dark:bg-surface-850 border border-zinc-200 dark:border-zinc-700 focus:outline-none focus:border-indigo-500"></textarea>
+      <div class="flex justify-end gap-2 mt-3">
+        <button id="sync-copy-btn" type="button" class="hidden px-3.5 py-2 rounded-lg text-xs font-medium bg-indigo-600 hover:bg-indigo-500 text-white transition">Copy JSON</button>
+        <button id="sync-apply-btn" type="button" class="hidden px-3.5 py-2 rounded-lg text-xs font-medium bg-indigo-600 hover:bg-indigo-500 text-white transition">Restore Progress</button>
+      </div>
+    </div>
+  </div>
+
+<script>
+// ==================== CURATED HIGH-IMPACT QUOTES ====================
+const QUOTES = [
+  { text: "Simplicity is prerequisite for reliability.", author: "Edsger W. Dijkstra" },
+  { text: "You do not rise to the level of your goals. You fall to the level of your systems.", author: "James Clear" },
+  { text: "If you can't solve a problem, then there is an easier problem you can solve: find it.", author: "George Pólya" },
+  { text: "We suffer more often in imagination than in reality.", author: "Seneca" },
+  { text: "The first principle is that you must not fool yourself — and you are the easiest person to fool.", author: "Richard Feynman" },
+  { text: "Talk is cheap. Show me the code.", author: "Linus Torvalds" },
+  { text: "Premature optimization is the root of all evil — first make it right, then make it fast.", author: "Donald Knuth" },
+  { text: "Amateurs sit and wait for inspiration; the rest of us just get up and go to work.", author: "Stephen King" },
+  { text: "You have power over your mind — not outside events. Realize this, and you will find strength.", author: "Marcus Aurelius" },
+  { text: "Deep work is the superpower of the 21st century. Guard your focus block ruthlessly.", author: "Cal Newport" },
+  { text: "Discipline equals freedom. Small daily wins compound faster than occasional marathons.", author: "Jocko Willink" },
+  { text: "Every hard problem is just two medium patterns wearing a trench coat.", author: "Interview Engineering Maxim" },
+  { text: "Impatience with actions, patience with results.", author: "Naval Ravikant" },
+  { text: "Luck favors the prepared mind — and preparation means dry-running your edge cases.", author: "Louis Pasteur (adapted)" },
+  { text: "It is not that we have a short time to live, but that we waste much of it.", author: "Seneca" },
+  { text: "A problem well stated is a problem half solved.", author: "Charles Kettering" },
+  { text: "Consistency beats intensity every single time. Never miss twice.", author: "James Clear" },
+  { text: "Master the fundamentals so thoroughly that complex problems feel familiar.", author: "Richard Hamming" },
+  { text: "Code is read far more often than it is written — write Java you'd defend in a live review.", author: "Clean Code Principle" },
+  { text: "Jan 10 is 38 days away. You'll arrive there anyway — arrive with 119 patterns mastered.", author: "Your Sprint Reminder" }
+];
+
+// ==================== JAVA DSA IDIOMS ====================
+const JAVA_IDIOMS = [
+  { title: "Frequency Map (1-liner)", code: "map.merge(key, 1, Integer::sum);" },
+  { title: "Adjacency List Graph", code: "graph.computeIfAbsent(u, k -> new ArrayList<>()).add(v);" },
+  { title: "Fast Stack & Queue (No legacy Stack)", code: "Deque<Integer> stack = new ArrayDeque<>(); // push, pop, peek" },
+  { title: "Max-Heap & Safe Comparator (No overflow)", code: "PriorityQueue<Integer> maxPq = new PriorityQueue<>((a, b) -> Integer.compare(b, a));" },
+  { title: "Sort 2D Intervals by Start", code: "Arrays.sort(intervals, (a, b) -> Integer.compare(a[0], b[0]));" },
+  { title: "Overflow-Safe Binary Search Mid", code: "int mid = lo + ((hi - lo) >>> 1);" }
+];
+
+// ==================== 38-DAY JAVA DSA PLAN (DEC 4, 2026 – JAN 10, 2027) ====================
+// Strictly <= 3 problems/day when Medium/Hard present; up to 5 ONLY when all problems are Easy.
+const SPRINT_START_ISO = "2026-12-04";
+
+const SPRINT_DAYS = [
+  {
+    day: 1, date: "2026-12-04", topic: "Arrays & Hashing Basics",
+    note: "All-Easy warmup (5 Easy): master HashSet, HashMap, frequency arrays, and prefix sums in Java.",
+    problems: [
+      { id: 217, title: "Contains Duplicate", slug: "contains-duplicate", diff: "Easy", companies: ["Amazon", "Google", "Microsoft", "Adobe"], hint: "HashSet<Integer> — if (!set.add(x)) return true. O(n) time." },
+      { id: 242, title: "Valid Anagram", slug: "valid-anagram", diff: "Easy", companies: ["Amazon", "Google", "Meta", "Goldman Sachs", "IBM"], hint: "int[26] freq array; increment for s, decrement for t. Faster than HashMap." },
+      { id: 1, title: "Two Sum", slug: "two-sum", diff: "Easy", companies: ["Google", "Amazon", "Microsoft", "Meta", "Goldman Sachs", "IBM", "Adobe"], hint: "Single-pass HashMap<Integer, Integer> storing value -> index." },
+      { id: 387, title: "First Unique Character in a String", slug: "first-unique-character-in-a-string", diff: "Easy", companies: ["Goldman Sachs", "Amazon", "Microsoft", "IBM"], hint: "Two passes with int[26] frequency array. O(n) time, O(1) space." },
+      { id: 724, title: "Find Pivot Index", slug: "find-pivot-index", diff: "Easy", companies: ["Goldman Sachs", "Amazon", "Google"], hint: "Compute totalSum first; check leftSum == totalSum - leftSum - nums[i]." }
+    ]
+  },
+  {
+    day: 2, date: "2026-12-05", topic: "Arrays & Hashing Core",
+    note: "Bucket sort, prefix/suffix products, and canonical hash keys.",
+    problems: [
+      { id: 49, title: "Group Anagrams", slug: "group-anagrams", diff: "Medium", companies: ["Amazon", "Goldman Sachs", "Meta", "Google", "Microsoft"], hint: "HashMap<String, List<String>> keyed by char count signature or sorted char[]." },
+      { id: 347, title: "Top K Frequent Elements", slug: "top-k-frequent-elements", diff: "Medium", companies: ["Meta", "Amazon", "Google", "Microsoft", "Uber"], hint: "O(n) Bucket Sort: List<Integer>[] buckets = new List[nums.length + 1]." },
+      { id: 238, title: "Product of Array Except Self", slug: "product-of-array-except-self", diff: "Medium", companies: ["Amazon", "Meta", "Microsoft", "Uber", "Adobe"], hint: "Two passes (prefix left-to-right, suffix right-to-left) in output array. O(1) extra space." }
+    ]
+  },
+  {
+    day: 3, date: "2026-12-06", topic: "Hashing & Matrix",
+    note: "In-place matrix markers and O(n) sequence detection.",
+    problems: [
+      { id: 36, title: "Valid Sudoku", slug: "valid-sudoku", diff: "Medium", companies: ["Amazon", "Google", "Microsoft", "Uber"], hint: "Use boolean[9][9] for rows, cols, and 3x3 boxes (box = (r/3)*3 + c/3)." },
+      { id: 128, title: "Longest Consecutive Sequence", slug: "longest-consecutive-sequence", diff: "Medium", companies: ["Google", "Amazon", "Meta", "Microsoft"], hint: "Put all in HashSet; only start counting when !set.contains(n - 1)." },
+      { id: 73, title: "Set Matrix Zeroes", slug: "set-matrix-zeroes", diff: "Medium", companies: ["Microsoft", "Amazon", "Goldman Sachs", "Meta"], hint: "Use first row & first col as O(1) markers; track col0 flag separately." }
+    ]
+  },
+  {
+    day: 4, date: "2026-12-07", topic: "Two Pointers I",
+    note: "Converging pointers on sorted arrays and strings.",
+    problems: [
+      { id: 125, title: "Valid Palindrome", slug: "valid-palindrome", diff: "Easy", companies: ["Meta", "Microsoft", "Amazon", "IBM"], hint: "Character.isLetterOrDigit & Character.toLowerCase with l/r pointers." },
+      { id: 167, title: "Two Sum II - Input Array Is Sorted", slug: "two-sum-ii-input-array-is-sorted", diff: "Medium", companies: ["Amazon", "Google", "Microsoft"], hint: "Converging l=0, r=n-1 pointers; O(1) space." },
+      { id: 15, title: "3Sum", slug: "3sum", diff: "Medium", companies: ["Meta", "Amazon", "Google", "Microsoft", "Adobe"], hint: "Arrays.sort(nums); fix i and run two pointers, skipping duplicates." }
+    ]
+  },
+  {
+    day: 5, date: "2026-12-08", topic: "Two Pointers II",
+    note: "Greedy height contraction and classic rainwater trapping.",
+    problems: [
+      { id: 11, title: "Container With Most Water", slug: "container-with-most-water", diff: "Medium", companies: ["Amazon", "Google", "Meta", "Microsoft", "Goldman Sachs"], hint: "Move the shorter wall inward; width shrinks so only taller wall can improve area." },
+      { id: 42, title: "Trapping Rain Water", slug: "trapping-rain-water", diff: "Hard", companies: ["Goldman Sachs", "Amazon", "Google", "Meta", "Microsoft"], hint: "Two pointers with leftMax & rightMax in O(n) time, O(1) space." }
+    ]
+  },
+  {
+    day: 6, date: "2026-12-09", topic: "Sliding Window I",
+    note: "Dynamic window expansion & contraction.",
+    problems: [
+      { id: 121, title: "Best Time to Buy and Sell Stock", slug: "best-time-to-buy-and-sell-stock", diff: "Easy", companies: ["Amazon", "Meta", "Google", "Microsoft", "Goldman Sachs", "IBM"], hint: "Track minPrice so far and update maxProfit = Math.max(maxProfit, p - minPrice)." },
+      { id: 3, title: "Longest Substring Without Repeating Characters", slug: "longest-substring-without-repeating-characters", diff: "Medium", companies: ["Amazon", "Google", "Meta", "Microsoft", "Goldman Sachs"], hint: "int[128] lastSeen index; jump left = Math.max(left, lastSeen[c] + 1)." },
+      { id: 424, title: "Longest Repeating Character Replacement", slug: "longest-repeating-character-replacement", diff: "Medium", companies: ["Google", "Amazon", "Uber"], hint: "Window valid while (right - left + 1) - maxFreq <= k." }
+    ]
+  },
+  {
+    day: 7, date: "2026-12-10", topic: "Sliding Window II",
+    note: "Fixed frequency window + two flagship Hard window patterns.",
+    problems: [
+      { id: 567, title: "Permutation in String", slug: "permutation-in-string", diff: "Medium", companies: ["Microsoft", "Amazon", "Google"], hint: "Fixed window of size s1.length() comparing int[26] frequency matches." },
+      { id: 76, title: "Minimum Window Substring", slug: "minimum-window-substring", diff: "Hard", companies: ["Meta", "Amazon", "Google", "Uber"], hint: "int[128] need[]; expand right until missing==0, then shrink left greedily." },
+      { id: 239, title: "Sliding Window Maximum", slug: "sliding-window-maximum", diff: "Hard", companies: ["Amazon", "Google", "Uber", "Microsoft"], hint: "Monotonic decreasing ArrayDeque storing indices; pollFirst when out of window." }
+    ]
+  },
+  {
+    day: 8, date: "2026-12-11", topic: "Stack Basics",
+    note: "Use ArrayDeque<T> in Java instead of synchronized Stack<T>.",
+    problems: [
+      { id: 20, title: "Valid Parentheses", slug: "valid-parentheses", diff: "Easy", companies: ["Amazon", "Meta", "Google", "Microsoft", "IBM", "Adobe"], hint: "ArrayDeque<Character>; push expected closing bracket for cleaner pop check." },
+      { id: 155, title: "Min Stack", slug: "min-stack", diff: "Medium", companies: ["Amazon", "Microsoft", "Google", "Adobe"], hint: "Store int[]{val, currentMin} or a parallel minStack in ArrayDeque." },
+      { id: 150, title: "Evaluate Reverse Polish Notation", slug: "evaluate-reverse-polish-notation", diff: "Medium", companies: ["Amazon", "Google", "Microsoft"], hint: "Pop b then a (order matters for - and /), push result back." }
+    ]
+  },
+  {
+    day: 9, date: "2026-12-12", topic: "Monotonic Stack I",
+    note: "Next-greater element and collision patterns.",
+    problems: [
+      { id: 22, title: "Generate Parentheses", slug: "generate-parentheses", diff: "Medium", companies: ["Amazon", "Google", "Meta", "Microsoft"], hint: "Backtrack with StringBuilder: add '(' if open < n, ')' if close < open." },
+      { id: 739, title: "Daily Temperatures", slug: "daily-temperatures", diff: "Medium", companies: ["Meta", "Amazon", "Google"], hint: "Monotonic decreasing ArrayDeque of indices; pop when temps[i] > temps[top]." },
+      { id: 853, title: "Car Fleet", slug: "car-fleet", diff: "Medium", companies: ["Google", "Amazon"], hint: "Sort cars by position descending; track arrival time (double)(target-pos)/speed." }
+    ]
+  },
+  {
+    day: 10, date: "2026-12-13", topic: "Stack Hard & Expression Parsing",
+    note: "Classic calculator parsing + Histogram boundary stack.",
+    problems: [
+      { id: 227, title: "Basic Calculator II", slug: "basic-calculator-ii", diff: "Medium", companies: ["Meta", "Microsoft", "Amazon"], hint: "Track prevOp & lastNum for O(1) space, or push signed values on stack." },
+      { id: 84, title: "Largest Rectangle in Histogram", slug: "largest-rectangle-in-histogram", diff: "Hard", companies: ["Amazon", "Google", "Microsoft", "Adobe"], hint: "Monotonic increasing stack of indices; append sentinel height 0 at end." },
+      { id: 224, title: "Basic Calculator", slug: "basic-calculator", diff: "Hard", companies: ["Google", "Meta", "Microsoft", "Uber"], hint: "Push running result & sign onto stack on '(', pop & combine on ')'." }
+    ]
+  },
+  {
+    day: 11, date: "2026-12-14", topic: "Binary Search I",
+    note: "Standard index search + Binary Search on Answer space.",
+    problems: [
+      { id: 704, title: "Binary Search", slug: "binary-search", diff: "Easy", companies: ["Google", "Microsoft", "Amazon", "IBM"], hint: "Always use mid = lo + ((hi - lo) >>> 1) to prevent int overflow." },
+      { id: 74, title: "Search a 2D Matrix", slug: "search-a-2d-matrix", diff: "Medium", companies: ["Amazon", "Microsoft", "Meta"], hint: "Treat m*n matrix as 1D sorted array: row = mid / n, col = mid % n." },
+      { id: 875, title: "Koko Eating Bananas", slug: "koko-eating-bananas", diff: "Medium", companies: ["Google", "Amazon", "Meta"], hint: "Binary search on speed k in [1..maxPile]; use long for hours sum." }
+    ]
+  },
+  {
+    day: 12, date: "2026-12-15", topic: "Binary Search II",
+    note: "Rotated arrays and O(log(min(m,n))) partition search.",
+    problems: [
+      { id: 153, title: "Find Minimum in Rotated Sorted Array", slug: "find-minimum-in-rotated-sorted-array", diff: "Medium", companies: ["Amazon", "Microsoft", "Google", "Goldman Sachs"], hint: "Compare nums[mid] with nums[hi]: if > hi, min is right half (lo = mid + 1)." },
+      { id: 33, title: "Search in Rotated Sorted Array", slug: "search-in-rotated-sorted-array", diff: "Medium", companies: ["Meta", "Amazon", "Microsoft", "Google", "Adobe"], hint: "One half [lo..mid] or [mid..hi] is always sorted; check if target lies inside it." },
+      { id: 4, title: "Median of Two Sorted Arrays", slug: "median-of-two-sorted-arrays", diff: "Hard", companies: ["Google", "Amazon", "Microsoft", "Goldman Sachs"], hint: "Binary search partition index on the smaller array so leftMax <= rightMin." }
+    ]
+  },
+  {
+    day: 13, date: "2026-12-16", topic: "Linked List Basics",
+    note: "All-Easy day (4 Easy): pointer rewiring, dummy nodes, and Floyd's cycle.",
+    problems: [
+      { id: 206, title: "Reverse Linked List", slug: "reverse-linked-list", diff: "Easy", companies: ["Amazon", "Microsoft", "Meta", "Google", "IBM"], hint: "Iterative 3-pointer (prev, curr, next) in O(1) space." },
+      { id: 21, title: "Merge Two Sorted Lists", slug: "merge-two-sorted-lists", diff: "Easy", companies: ["Amazon", "Microsoft", "Meta", "Adobe"], hint: "Use a dummy head node to avoid null checks on first element." },
+      { id: 141, title: "Linked List Cycle", slug: "linked-list-cycle", diff: "Easy", companies: ["Amazon", "Microsoft", "Goldman Sachs", "IBM"], hint: "Floyd's tortoise & hare: slow = slow.next, fast = fast.next.next." },
+      { id: 160, title: "Intersection of Two Linked Lists", slug: "intersection-of-two-linked-lists", diff: "Easy", companies: ["Amazon", "Microsoft", "Adobe"], hint: "Two pointers switching heads on null align lengths in O(m+n) time, O(1) space." }
+    ]
+  },
+  {
+    day: 14, date: "2026-12-17", topic: "Linked List Pointers",
+    note: "Combining mid-finding, reversal, and two-pointer gap offsets.",
+    problems: [
+      { id: 143, title: "Reorder List", slug: "reorder-list", diff: "Medium", companies: ["Meta", "Amazon", "Google"], hint: "Find middle -> reverse second half -> weave two halves together." },
+      { id: 19, title: "Remove Nth Node From End of List", slug: "remove-nth-node-from-end-of-list", diff: "Medium", companies: ["Meta", "Amazon", "Microsoft", "Google"], hint: "Dummy node + advance fast n steps ahead of slow." },
+      { id: 2, title: "Add Two Numbers", slug: "add-two-numbers", diff: "Medium", companies: ["Amazon", "Microsoft", "Google", "Meta", "Adobe"], hint: "Simulate digit addition with carry while l1 != null || l2 != null || carry != 0." }
+    ]
+  },
+  {
+    day: 15, date: "2026-12-18", topic: "Linked List Design & Hard",
+    note: "LRU Cache is one of the single most asked interview design problems.",
+    problems: [
+      { id: 138, title: "Copy List with Random Pointer", slug: "copy-list-with-random-pointer", diff: "Medium", companies: ["Meta", "Amazon", "Microsoft", "Google"], hint: "HashMap<Node, Node> mapping old -> clone, or O(1) space interleaved cloning." },
+      { id: 146, title: "LRU Cache", slug: "lru-cache", diff: "Medium", companies: ["Amazon", "Meta", "Google", "Microsoft", "Uber", "Goldman Sachs"], hint: "HashMap<Integer, Node> + custom Doubly Linked List with dummy head/tail." },
+      { id: 25, title: "Reverse Nodes in k-Group", slug: "reverse-nodes-in-k-group", diff: "Hard", companies: ["Microsoft", "Amazon", "Google", "Meta"], hint: "Check k nodes exist first; reverse segment in-place and connect prevGroupTail." }
+    ]
+  },
+  {
+    day: 16, date: "2026-12-19", topic: "Binary Trees Basics",
+    note: "All-Easy day (4 Easy): build rock-solid recursive tree intuition.",
+    problems: [
+      { id: 226, title: "Invert Binary Tree", slug: "invert-binary-tree", diff: "Easy", companies: ["Google", "Amazon", "Microsoft"], hint: "Swap left & right children recursively (or via BFS ArrayDeque)." },
+      { id: 104, title: "Maximum Depth of Binary Tree", slug: "maximum-depth-of-binary-tree", diff: "Easy", companies: ["Amazon", "Google", "Microsoft", "IBM"], hint: "1 + Math.max(maxDepth(root.left), maxDepth(root.right))." },
+      { id: 100, title: "Same Tree", slug: "same-tree", diff: "Easy", companies: ["Amazon", "Meta", "Microsoft"], hint: "Base case: p == null && q == null; check values & recurse both subtrees." },
+      { id: 572, title: "Subtree of Another Tree", slug: "subtree-of-another-tree", diff: "Easy", companies: ["Amazon", "Meta", "Microsoft"], hint: "Reuse isSameTree(root, subRoot) at each node during DFS." }
+    ]
+  },
+  {
+    day: 17, date: "2026-12-20", topic: "Trees Traversal & Views",
+    note: "BFS level queues and top-down DFS state passing.",
+    problems: [
+      { id: 102, title: "Binary Tree Level Order Traversal", slug: "binary-tree-level-order-traversal", diff: "Medium", companies: ["Amazon", "Meta", "Microsoft", "Google"], hint: "BFS with ArrayDeque<TreeNode>; snapshot int size = q.size() each level." },
+      { id: 199, title: "Binary Tree Right Side View", slug: "binary-tree-right-side-view", diff: "Medium", companies: ["Meta", "Amazon", "Google", "Microsoft"], hint: "BFS taking last node of each level, or right-first preorder DFS tracking depth." },
+      { id: 1448, title: "Count Good Nodes in Binary Tree", slug: "count-good-nodes-in-binary-tree", diff: "Medium", companies: ["Microsoft", "Goldman Sachs", "Amazon"], hint: "Pass maxSoFar down DFS recursion; increment if node.val >= maxSoFar." }
+    ]
+  },
+  {
+    day: 18, date: "2026-12-21", topic: "Binary Search Trees",
+    note: "Exploiting BST ordering invariants and inorder traversal.",
+    problems: [
+      { id: 235, title: "Lowest Common Ancestor of a Binary Search Tree", slug: "lowest-common-ancestor-of-a-binary-search-tree", diff: "Medium", companies: ["Meta", "Amazon", "Google", "Microsoft"], hint: "Iterative O(1) space: walk left if both < curr, right if both > curr, else split point." },
+      { id: 98, title: "Validate Binary Search Tree", slug: "validate-binary-search-tree", diff: "Medium", companies: ["Amazon", "Meta", "Microsoft", "Google"], hint: "Use Long.MIN_VALUE and Long.MAX_VALUE bounds to handle Integer.MIN/MAX nodes." },
+      { id: 230, title: "Kth Smallest Element in a BST", slug: "kth-smallest-element-in-a-bst", diff: "Medium", companies: ["Amazon", "Uber", "Google", "Meta"], hint: "Iterative inorder traversal using ArrayDeque; decrement k on pop." }
+    ]
+  },
+  {
+    day: 19, date: "2026-12-22", topic: "Trees Construction & LCA",
+    note: "Reconstructing trees from traversals and general Binary Tree LCA.",
+    problems: [
+      { id: 105, title: "Construct Binary Tree from Preorder and Inorder Traversal", slug: "construct-binary-tree-from-preorder-and-inorder-traversal", diff: "Medium", companies: ["Amazon", "Microsoft", "Google", "Meta"], hint: "HashMap<Integer, Integer> of inorder indices for O(1) root splits." },
+      { id: 236, title: "Lowest Common Ancestor of a Binary Tree", slug: "lowest-common-ancestor-of-a-binary-tree", diff: "Medium", companies: ["Meta", "Amazon", "Google", "Microsoft"], hint: "Postorder DFS: if both left and right return non-null, current node is LCA." },
+      { id: 103, title: "Binary Tree Zigzag Level Order Traversal", slug: "binary-tree-zigzag-level-order-traversal", diff: "Medium", companies: ["Microsoft", "Amazon", "Meta"], hint: "BFS + LinkedList<Integer> level list using addLast / addFirst alternating." }
+    ]
+  },
+  {
+    day: 20, date: "2026-12-23", topic: "Trees Advanced & Hard",
+    note: "Controlled iterative traversal + two iconic Hard tree problems.",
+    problems: [
+      { id: 173, title: "Binary Search Tree Iterator", slug: "binary-search-tree-iterator", diff: "Medium", companies: ["Meta", "Google", "Microsoft"], hint: "Push all left spine nodes onto ArrayDeque; amortized O(1) next(), O(h) space." },
+      { id: 124, title: "Binary Tree Maximum Path Sum", slug: "binary-tree-maximum-path-sum", diff: "Hard", companies: ["Meta", "Google", "Amazon", "Microsoft"], hint: "Postorder: clamp negative gains to 0, update global max with left+right+val." },
+      { id: 297, title: "Serialize and Deserialize Binary Tree", slug: "serialize-and-deserialize-binary-tree", diff: "Hard", companies: ["Meta", "Amazon", "Google", "Microsoft", "Uber"], hint: "Preorder DFS with '#' for nulls and StringBuilder; parse via Queue/index." }
+    ]
+  },
+  {
+    day: 21, date: "2026-12-24", topic: "Tries (Prefix Trees)",
+    note: "Array-backed TrieNode[26] for fast prefix & wildcard search.",
+    problems: [
+      { id: 208, title: "Implement Trie (Prefix Tree)", slug: "implement-trie-prefix-tree", diff: "Medium", companies: ["Google", "Amazon", "Microsoft", "Meta"], hint: "class TrieNode { TrieNode[] children = new TrieNode[26]; boolean isEnd; }" },
+      { id: 211, title: "Design Add and Search Words Data Structure", slug: "design-add-and-search-words-data-structure", diff: "Medium", companies: ["Meta", "Google", "Amazon"], hint: "Trie + recursive DFS branching over all 26 children when char is '.'." },
+      { id: 212, title: "Word Search II", slug: "word-search-ii", diff: "Hard", companies: ["Amazon", "Google", "Uber", "Microsoft"], hint: "Build Trie of words, backtrack grid, and prune matched Trie branches." }
+    ]
+  },
+  {
+    day: 22, date: "2026-12-25", topic: "Heap / Priority Queue I",
+    note: "Mastering Java's PriorityQueue for Top-K and greedy scheduling.",
+    problems: [
+      { id: 215, title: "Kth Largest Element in an Array", slug: "kth-largest-element-in-an-array", diff: "Medium", companies: ["Meta", "Amazon", "Google", "Microsoft"], hint: "Min-heap of size k: poll when size > k. O(n log k) time." },
+      { id: 973, title: "K Closest Points to Origin", slug: "k-closest-points-to-origin", diff: "Medium", companies: ["Meta", "Amazon", "Google", "Uber"], hint: "Max-heap of size k comparing x*x + y*y (no need for Math.sqrt)." },
+      { id: 621, title: "Task Scheduler", slug: "task-scheduler", diff: "Medium", companies: ["Meta", "Amazon", "Google", "Microsoft"], hint: "Max-heap + cooldown queue, or O(n) math: Math.max(len, (maxFreq-1)*(n+1) + maxCount)." }
+    ]
+  },
+  {
+    day: 23, date: "2026-12-26", topic: "Heap / Priority Queue II",
+    note: "K-way merge and Dual-Heap streaming median.",
+    problems: [
+      { id: 767, title: "Reorganize String", slug: "reorganize-string", diff: "Medium", companies: ["Amazon", "Google", "Meta", "Uber"], hint: "Max-heap by frequency; pop top two distinct chars and append." },
+      { id: 23, title: "Merge k Sorted Lists", slug: "merge-k-sorted-lists", diff: "Hard", companies: ["Meta", "Amazon", "Google", "Microsoft", "Uber"], hint: "PriorityQueue<ListNode> ordered by a.val - b.val; O(N log k)." },
+      { id: 295, title: "Find Median from Data Stream", slug: "find-median-from-data-stream", diff: "Hard", companies: ["Amazon", "Google", "Meta", "Microsoft", "Goldman Sachs"], hint: "Two heaps: maxHeap for lower half, minHeap for upper half; keep sizes within 1." }
+    ]
+  },
+  {
+    day: 24, date: "2026-12-27", topic: "Backtracking I",
+    note: "Choose -> Explore -> Unchoose template on lists.",
+    problems: [
+      { id: 78, title: "Subsets", slug: "subsets", diff: "Medium", companies: ["Meta", "Amazon", "Google", "Microsoft"], hint: "Add new ArrayList<>(path) at every node; loop i from start to n-1." },
+      { id: 39, title: "Combination Sum", slug: "combination-sum", diff: "Medium", companies: ["Amazon", "Meta", "Google", "Adobe"], hint: "Pass i (not i+1) to allow reusing same element; sort & prune when > remain." },
+      { id: 46, title: "Permutations", slug: "permutations", diff: "Medium", companies: ["Amazon", "Microsoft", "Google", "Meta"], hint: "Track boolean[] used; push & pop from path until path.size() == nums.length." }
+    ]
+  },
+  {
+    day: 25, date: "2026-12-28", topic: "Backtracking II",
+    note: "Grid backtracking, palindrome splits, and constraint pruning.",
+    problems: [
+      { id: 79, title: "Word Search", slug: "word-search", diff: "Medium", companies: ["Amazon", "Microsoft", "Meta", "Google", "Uber"], hint: "Mark visited cell in-place with '#' and restore on backtrack." },
+      { id: 131, title: "Palindrome Partitioning", slug: "palindrome-partitioning", diff: "Medium", companies: ["Google", "Amazon", "Uber"], hint: "Try every palindrome prefix s[start..end], recurse on end+1." },
+      { id: 51, title: "N-Queens", slug: "n-queens", diff: "Hard", companies: ["Amazon", "Google", "Microsoft", "Uber"], hint: "Track cols[c], diag1[r-c+n], diag2[r+c] boolean arrays for O(1) validity." }
+    ]
+  },
+  {
+    day: 26, date: "2026-12-29", topic: "Graphs — Grid DFS & BFS",
+    note: "4-directional grid traversal and multi-source BFS.",
+    problems: [
+      { id: 200, title: "Number of Islands", slug: "number-of-islands", diff: "Medium", companies: ["Amazon", "Meta", "Google", "Microsoft", "Goldman Sachs", "Uber"], hint: "Flood-fill each '1' to '0' via DFS/BFS and increment island count." },
+      { id: 695, title: "Max Area of Island", slug: "max-area-of-island", diff: "Medium", companies: ["Amazon", "Meta", "Google"], hint: "DFS returning 1 + sum of 4 neighbors; sink visited cells to 0." },
+      { id: 994, title: "Rotting Oranges", slug: "rotting-oranges", diff: "Medium", companies: ["Amazon", "Microsoft", "Google", "Uber"], hint: "Multi-source BFS: enqueue all initially rotten oranges at minute 0." }
+    ]
+  },
+  {
+    day: 27, date: "2026-12-30", topic: "Graphs — Cloning & Boundary Flow",
+    note: "Reverse-thinking from borders and deep graph copying.",
+    problems: [
+      { id: 133, title: "Clone Graph", slug: "clone-graph", diff: "Medium", companies: ["Meta", "Google", "Amazon", "Microsoft"], hint: "HashMap<Node, Node> visited mapping original -> clone during DFS/BFS." },
+      { id: 417, title: "Pacific Atlantic Water Flow", slug: "pacific-atlantic-water-flow", diff: "Medium", companies: ["Google", "Amazon", "Meta"], hint: "Start DFS/BFS from ocean borders moving uphill; intersect both visited matrices." },
+      { id: 130, title: "Surrounded Regions", slug: "surrounded-regions", diff: "Medium", companies: ["Google", "Amazon", "Uber"], hint: "DFS from border 'O's marking safe 'T'; flip remaining 'O'->'X' and 'T'->'O'." }
+    ]
+  },
+  {
+    day: 28, date: "2026-12-31", topic: "Topological Sort & Union-Find",
+    note: "Kahn's BFS in-degree algorithm and Disjoint Set Union (DSU).",
+    problems: [
+      { id: 207, title: "Course Schedule", slug: "course-schedule", diff: "Medium", companies: ["Amazon", "Meta", "Google", "Microsoft", "Uber"], hint: "Kahn's BFS with int[] indegree; valid if processed == numCourses." },
+      { id: 210, title: "Course Schedule II", slug: "course-schedule-ii", diff: "Medium", companies: ["Amazon", "Google", "Meta", "Microsoft", "Uber"], hint: "Same Kahn's BFS; record popped nodes into int[] order." },
+      { id: 323, title: "Number of Connected Components in an Undirected Graph", slug: "number-of-connected-components-in-an-undirected-graph", diff: "Medium", companies: ["Google", "Amazon", "Meta"], hint: "Union-Find with path compression & rank; start count=n, decrement on each union." }
+    ]
+  },
+  {
+    day: 29, date: "2027-01-01", topic: "Shortest Path & Advanced Graphs",
+    note: "New Year Day sprint: Dijkstra's algorithm + BFS Word Ladder + Topo Alien Dict.",
+    problems: [
+      { id: 743, title: "Network Delay Time", slug: "network-delay-time", diff: "Medium", companies: ["Google", "Amazon", "Microsoft"], hint: "Dijkstra with PriorityQueue<int[]> (dist, node) + int[] bestDist." },
+      { id: 127, title: "Word Ladder", slug: "word-ladder", diff: "Hard", companies: ["Amazon", "Google", "Meta", "Microsoft", "Uber"], hint: "BFS replacing each char a..z against HashSet<String> dict; remove visited words." },
+      { id: 269, title: "Alien Dictionary", slug: "alien-dictionary", diff: "Hard", companies: ["Meta", "Google", "Amazon", "Uber"], hint: "Compare adjacent words for first differing char -> directed edge -> Kahn's topo sort." }
+    ]
+  },
+  {
+    day: 30, date: "2027-01-02", topic: "1-D Dynamic Programming I",
+    note: "Transitioning from recursion to O(1) space bottom-up DP.",
+    problems: [
+      { id: 70, title: "Climbing Stairs", slug: "climbing-stairs", diff: "Easy", companies: ["Amazon", "Google", "Microsoft", "Adobe", "IBM"], hint: "Fibonacci recurrence: dp[i] = dp[i-1] + dp[i-2] with two int vars." },
+      { id: 198, title: "House Robber", slug: "house-robber", diff: "Medium", companies: ["Amazon", "Google", "Microsoft", "Adobe"], hint: "prev2, prev1: curr = Math.max(prev1, prev2 + num)." },
+      { id: 213, title: "House Robber II", slug: "house-robber-ii", diff: "Medium", companies: ["Google", "Amazon", "Microsoft"], hint: "Circular array = Math.max(robRange(0, n-2), robRange(1, n-1))." }
+    ]
+  },
+  {
+    day: 31, date: "2027-01-03", topic: "1-D Dynamic Programming II",
+    note: "Unbounded knapsack (Coin Change) and string decoding.",
+    problems: [
+      { id: 5, title: "Longest Palindromic Substring", slug: "longest-palindromic-substring", diff: "Medium", companies: ["Amazon", "Microsoft", "Google", "Meta", "Adobe"], hint: "Expand around center for both odd (i,i) and even (i,i+1) centers. O(1) space." },
+      { id: 91, title: "Decode Ways", slug: "decode-ways", diff: "Medium", companies: ["Goldman Sachs", "Meta", "Amazon", "Google", "Uber"], hint: "1-digit valid if != '0'; 2-digit valid if 10..26. O(1) space rolling vars." },
+      { id: 322, title: "Coin Change", slug: "coin-change", diff: "Medium", companies: ["Amazon", "IBM", "Google", "Microsoft", "Goldman Sachs"], hint: "int[] dp filled with amount+1; dp[0]=0; dp[a] = min(dp[a], 1 + dp[a-coin])." }
+    ]
+  },
+  {
+    day: 32, date: "2027-01-04", topic: "1-D Dynamic Programming III",
+    note: "Subarray products, Word Break, and O(n log n) Patience Sorting LIS.",
+    problems: [
+      { id: 152, title: "Maximum Product Subarray", slug: "maximum-product-subarray", diff: "Medium", companies: ["Amazon", "Google", "Microsoft", "Meta"], hint: "Track BOTH curMax and curMin because a negative flips min into max." },
+      { id: 139, title: "Word Break", slug: "word-break", diff: "Medium", companies: ["Meta", "Amazon", "Google", "Microsoft"], hint: "boolean[] dp; dp[i] = true if any dp[j] && dict.contains(s.substring(j, i))." },
+      { id: 300, title: "Longest Increasing Subsequence", slug: "longest-increasing-subsequence", diff: "Medium", companies: ["Google", "Amazon", "Microsoft", "Goldman Sachs"], hint: "O(n log n) tails array with Arrays.binarySearch(tails, 0, size, x)." }
+    ]
+  },
+  {
+    day: 33, date: "2027-01-05", topic: "2-D Dynamic Programming I",
+    note: "Grid DP and 0/1 Knapsack subset sum.",
+    problems: [
+      { id: 62, title: "Unique Paths", slug: "unique-paths", diff: "Medium", companies: ["Google", "Amazon", "Microsoft", "Meta"], hint: "1D rolling row dp[c] += dp[c-1], initialized to 1s. O(n) space." },
+      { id: 64, title: "Minimum Path Sum", slug: "minimum-path-sum", diff: "Medium", companies: ["Amazon", "Google", "Uber", "Goldman Sachs"], hint: "dp[r][c] = grid[r][c] + Math.min(top, left)." },
+      { id: 416, title: "Partition Equal Subset Sum", slug: "partition-equal-subset-sum", diff: "Medium", companies: ["Meta", "Amazon", "Google"], hint: "0/1 Knapsack: iterate target backwards (t = half down to num) in boolean[] dp." }
+    ]
+  },
+  {
+    day: 34, date: "2027-01-06", topic: "2-D Dynamic Programming II",
+    note: "Dual-string DP: LCS, Palindromic Substrings, and Edit Distance.",
+    problems: [
+      { id: 1143, title: "Longest Common Subsequence", slug: "longest-common-subsequence", diff: "Medium", companies: ["Amazon", "Google", "Microsoft", "Meta"], hint: "If s1[i]==s2[j] -> 1 + dp[i+1][j+1], else Math.max(dp[i+1][j], dp[i][j+1])." },
+      { id: 647, title: "Palindromic Substrings", slug: "palindromic-substrings", diff: "Medium", companies: ["Meta", "Amazon", "Google", "Microsoft"], hint: "Count expansions around every center (odd & even). O(n²) time, O(1) space." },
+      { id: 72, title: "Edit Distance", slug: "edit-distance", diff: "Medium", companies: ["Google", "Amazon", "Microsoft", "Meta", "Goldman Sachs"], hint: "Classic 2D DP: match -> dp[i-1][j-1]; else 1 + min(insert, delete, replace)." }
+    ]
+  },
+  {
+    day: 35, date: "2027-01-07", topic: "Greedy Algorithms",
+    note: "Kadane's algorithm and O(n) reachability invariants.",
+    problems: [
+      { id: 53, title: "Maximum Subarray", slug: "maximum-subarray", diff: "Medium", companies: ["Amazon", "Microsoft", "Google", "Meta", "Adobe", "IBM"], hint: "Kadane's: cur = Math.max(num, cur + num); best = Math.max(best, cur)." },
+      { id: 55, title: "Jump Game", slug: "jump-game", diff: "Medium", companies: ["Amazon", "Microsoft", "Google", "Meta"], hint: "Track furthest reachable index: if (i > maxReach) return false." },
+      { id: 134, title: "Gas Station", slug: "gas-station", diff: "Medium", companies: ["Amazon", "Google", "Microsoft", "Uber"], hint: "If totalGas >= totalCost, reset start = i+1 whenever tank dips below 0." }
+    ]
+  },
+  {
+    day: 36, date: "2027-01-08", topic: "Intervals",
+    note: "Sorting by start vs end time to resolve overlaps cleanly.",
+    problems: [
+      { id: 57, title: "Insert Interval", slug: "insert-interval", diff: "Medium", companies: ["Google", "Meta", "Amazon", "Microsoft"], hint: "3 loops: add all before, merge overlapping into newInterval, add all after." },
+      { id: 56, title: "Merge Intervals", slug: "merge-intervals", diff: "Medium", companies: ["Meta", "Amazon", "Google", "Microsoft", "Uber", "Goldman Sachs"], hint: "Sort by start; extend last[1] = Math.max(last[1], cur[1]) if overlapping." },
+      { id: 435, title: "Non-overlapping Intervals", slug: "non-overlapping-intervals", diff: "Medium", companies: ["Amazon", "Google", "Meta", "Microsoft"], hint: "Sort by END time; greedily keep earliest finishing interval." }
+    ]
+  },
+  {
+    day: 37, date: "2027-01-09", topic: "Math & Matrix Geometry",
+    note: "In-place 2D transforms and binary exponentiation.",
+    problems: [
+      { id: 48, title: "Rotate Image", slug: "rotate-image", diff: "Medium", companies: ["Amazon", "Microsoft", "Meta", "Google", "Adobe"], hint: "Transpose matrix (swap [i][j] with [j][i]), then reverse each row." },
+      { id: 54, title: "Spiral Matrix", slug: "spiral-matrix", diff: "Medium", companies: ["Microsoft", "Amazon", "Google", "Meta", "Goldman Sachs"], hint: "Maintain top, bottom, left, right boundaries shrinking inward." },
+      { id: 50, title: "Pow(x, n)", slug: "powx-n", diff: "Medium", companies: ["Meta", "Amazon", "Google", "Microsoft"], hint: "Cast n to long N to avoid -Integer.MIN_VALUE overflow; fast binary exponentiation." }
+    ]
+  },
+  {
+    day: 38, date: "2027-01-10", topic: "Bit Manipulation Capstone",
+    note: "Sprint Finale (5 Easy): XOR cancellation, bitmasks, and unsigned right shift >>> in Java.",
+    problems: [
+      { id: 136, title: "Single Number", slug: "single-number", diff: "Easy", companies: ["Amazon", "Google", "Microsoft", "IBM"], hint: "XOR all elements: a ^ a = 0 and a ^ 0 = a. O(1) space." },
+      { id: 191, title: "Number of 1 Bits", slug: "number-of-1-bits", diff: "Easy", companies: ["Amazon", "Microsoft", "Google", "Meta"], hint: "Brian Kernighan trick: n &= (n - 1) clears lowest set bit each iteration." },
+      { id: 338, title: "Counting Bits", slug: "counting-bits", diff: "Easy", companies: ["Amazon", "Google", "Microsoft"], hint: "DP + bit shift: dp[i] = dp[i >> 1] + (i & 1)." },
+      { id: 190, title: "Reverse Bits", slug: "reverse-bits", diff: "Easy", companies: ["Amazon", "Google", "Microsoft"], hint: "Loop 32 times: res = (res << 1) | (n & 1); n >>>= 1 (unsigned shift!)." },
+      { id: 268, title: "Missing Number", slug: "missing-number", diff: "Easy", companies: ["Amazon", "Microsoft", "Google", "Meta", "IBM"], hint: "XOR indices 0..n with nums[i], or Gauss sum n*(n+1)/2 - actualSum." }
+    ]
+  }
+];
+
+const DAILY_HABITS = [
+  { key: "big_o", label: "Write Time & Space Big-O complexity as a comment" },
+  { key: "dry_run", label: "Dry-run 2 edge cases (empty / single / overflow) before Submit" },
+  { key: "review", label: "Re-trace 1 solved pattern from 2 days ago without peeking" }
+];
+
+const COMPANIES = ["All", "Google", "Amazon", "Microsoft", "Meta", "Goldman Sachs", "IBM", "Uber", "Adobe"];
+
+const DEFAULT_PRIZES = [
+  { id: "chai", title: "Chai & Lo-Fi Music Break (20 min)", cost: 40, icon: "☕" },
+  { id: "episode", title: "Guilt-Free Episode / YouTube Deep Dive", cost: 90, icon: "🎬" },
+  { id: "gaming", title: "1 Hour Uninterrupted Gaming Session", cost: 130, icon: "🎮" },
+  { id: "treat", title: "Favorite Street Food / Dessert Treat", cost: 180, icon: "🍕" },
+  { id: "movie", title: "Weekend Movie Night (No Study Guilt)", cost: 260, icon: "🍿" },
+  { id: "gear", title: "Upgrade Desk Gear / Book / Hoodie Reward", cost: 500, icon: "🎧" }
+];
+
+const AMBIENT_SOUNDS = [
+  { id: "rain", name: "Soft Rain", desc: "Gentle rainfall", icon: "cloud-rain" },
+  { id: "brown", name: "Brown Noise", desc: "Deep warm focus", icon: "waves" },
+  { id: "pad", name: "Tibetan Pad", desc: "Warm calm drone", icon: "sparkles" },
+  { id: "wind", name: "Forest Wind", desc: "Soft night breeze", icon: "wind" },
+  { id: "alpha", name: "Alpha Hum", desc: "8Hz focus wave", icon: "radio" }
+];
+
+// Flatten problems with day metadata
+const ALL_PROBLEMS = [];
+SPRINT_DAYS.forEach(d => {
+  d.problems.forEach(p => {
+    ALL_PROBLEMS.push({ ...p, day: d.day, date: d.date, topic: d.topic });
+  });
+});
+
+// ==================== PERSISTENT STATE ====================
+const STORAGE_KEY = "ajit_dsa_cadence_v1";
+
+function loadState() {
+  const fallback = {
+    solved: {},
+    habits: {},
+    focusSessions: 0,
+    spentCoins: 0,
+    customPrizes: [],
+    redemptions: [],
+    reminder: { enabled: true, time: "20:30", lastNotifiedDate: null },
+    theme: "dark",
+    quoteIndex: 0
+  };
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return fallback;
+    const parsed = JSON.parse(raw);
+    return {
+      ...fallback,
+      ...parsed,
+      reminder: { ...fallback.reminder, ...(parsed.reminder || {}) }
+    };
+  } catch (e) {
+    return fallback;
+  }
+}
+
+function saveState() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  } catch (e) {
+    // Graceful ignore in restricted storage environments
+  }
+}
+
+let state = loadState();
+let activeTab = "plan";
+let selectedDay = getTodaySprintDay();
+let selectedCompany = "All";
+let expandedHints = {};
+
+// ==================== DATE & SPRINT HELPERS ====================
+function getLocalISODate(d = new Date()) {
+  const yr = d.getFullYear();
+  const mo = String(d.getMonth() + 1).padStart(2, "0");
+  const dy = String(d.getDate()).padStart(2, "0");
+  return `${yr}-${mo}-${dy}`;
+}
+
+function getTodaySprintDay() {
+  const start = new Date(SPRINT_START_ISO + "T00:00:00");
+  const now = new Date();
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const diffDays = Math.floor((today - start) / (1000 * 60 * 60 * 24)) + 1;
+  return Math.max(1, Math.min(SPRINT_DAYS.length, diffDays));
+}
+
+function formatReadableDate(iso) {
+  const d = new Date(iso + "T00:00:00");
+  return d.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", year: "numeric" });
+}
+
+function formatShortDate(iso) {
+  const d = new Date(iso + "T00:00:00");
+  return d.toLocaleDateString("en-US", { month: "short", day: "numeric" });
+}
+
+// ==================== METRICS & CONSISTENCY ENGINE ====================
+function computeMetrics() {
+  const todayDay = getTodaySprintDay();
+  let totalSolved = 0;
+  let xp = 0;
+  let earnedCoins = 0;
+  let daysCleared = 0;
+  let missedDays = 0;
+  let extraProblems = 0;
+
+  // Solved problems XP & Coins
+  ALL_PROBLEMS.forEach(p => {
+    if (state.solved[p.id]) {
+      totalSolved++;
+      if (p.diff === "Easy") { xp += 20; earnedCoins += 15; }
+      else if (p.diff === "Medium") { xp += 40; earnedCoins += 30; }
+      else { xp += 70; earnedCoins += 55; }
+      if (p.day > todayDay) {
+        extraProblems++;
+      }
+    }
+  });
+
+  // Habits XP
+  Object.values(state.habits || {}).forEach(dayMap => {
+    Object.values(dayMap || {}).forEach(done => {
+      if (done) xp += 5;
+    });
+  });
+
+  // Focus sessions XP & Coins
+  xp += (state.focusSessions || 0) * 25;
+  earnedCoins += (state.focusSessions || 0) * 20;
+
+  // Per-day completion & missed days
+  let elapsedRatioSum = 0;
+  let elapsedDaysCount = 0;
+  let todayRatio = 0;
+
+  SPRINT_DAYS.forEach(d => {
+    const solvedInDay = d.problems.filter(p => Boolean(state.solved[p.id])).length;
+    const ratio = d.problems.length ? solvedInDay / d.problems.length : 0;
+    if (solvedInDay === d.problems.length && d.problems.length > 0) {
+      daysCleared++;
+      xp += 50;
+      earnedCoins += 40;
+    }
+    if (d.day < todayDay) {
+      elapsedDaysCount++;
+      elapsedRatioSum += ratio;
+      if (solvedInDay === 0) missedDays++;
+    } else if (d.day === todayDay) {
+      todayRatio = ratio;
+    }
+  });
+
+  // Current streak (consecutive days with >= 1 problem solved ending at today or yesterday)
+  let streak = 0;
+  const checkStart = SPRINT_DAYS[todayDay - 1].problems.some(p => state.solved[p.id]) ? todayDay : todayDay - 1;
+  for (let dayNum = checkStart; dayNum >= 1; dayNum--) {
+    const d = SPRINT_DAYS[dayNum - 1];
+    if (d.problems.some(p => state.solved[p.id])) streak++;
+    else break;
+  }
+
+  // Consistency Score (0 - 120)
+  let consistencyScore = 70;
+  if (elapsedDaysCount === 0) {
+    consistencyScore = Math.round(70 + todayRatio * 30 + extraProblems * 4);
+  } else {
+    const baseAvg = (elapsedRatioSum / elapsedDaysCount) * 85;
+    const todayWeight = todayRatio * 15;
+    consistencyScore = Math.round(baseAvg + todayWeight - missedDays * 8 + extraProblems * 4);
+  }
+  consistencyScore = Math.max(0, Math.min(120, consistencyScore));
+
+  let tier = "Building";
+  let tierClass = "bg-amber-500/10 text-amber-600 dark:text-amber-400";
+  let barClass = "bg-amber-500";
+  if (consistencyScore > 100) {
+    tier = "Overdrive";
+    tierClass = "bg-violet-500/15 text-violet-600 dark:text-violet-400";
+    barClass = "bg-violet-500";
+  } else if (consistencyScore >= 85) {
+    tier = "Locked In";
+    tierClass = "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400";
+    barClass = "bg-emerald-500";
+  } else if (consistencyScore >= 65) {
+    tier = "Steady";
+    tierClass = "bg-indigo-500/10 text-indigo-600 dark:text-indigo-400";
+    barClass = "bg-indigo-500";
+  } else if (consistencyScore < 50) {
+    tier = "Recover";
+    tierClass = "bg-rose-500/10 text-rose-600 dark:text-rose-400";
+    barClass = "bg-rose-500";
+  }
+
+  const availableCoins = Math.max(0, earnedCoins - (state.spentCoins || 0));
+  const level = Math.floor(xp / 300) + 1;
+  const xpInLevel = xp % 300;
+  const rankNames = ["Warmup", "Pattern Seeker", "Collection Pro", "Graph Walker", "DP Tactician", "Java Architect", "Offer Ready"];
+  const rankName = rankNames[Math.min(rankNames.length - 1, level - 1)];
+
+  return {
+    todayDay, totalSolved, xp, earnedCoins, availableCoins,
+    daysCleared, missedDays, extraProblems, streak,
+    consistencyScore, tier, tierClass, barClass,
+    level, xpInLevel, rankName
+  };
+}
+
+// ==================== TOASTS & CELEBRATION ====================
+function showToast(message, type = "info") {
+  const container = document.getElementById("toast-container");
+  const toast = document.createElement("div");
+  const styles = {
+    info: "border-zinc-200 dark:border-zinc-700 bg-white dark:bg-surface-850 text-zinc-900 dark:text-zinc-100",
+    success: "border-emerald-500/40 bg-emerald-50 dark:bg-emerald-950/80 text-emerald-900 dark:text-emerald-100",
+    reward: "border-amber-500/40 bg-amber-50 dark:bg-amber-950/80 text-amber-900 dark:text-amber-100",
+    warn: "border-rose-500/40 bg-rose-50 dark:bg-rose-950/80 text-rose-900 dark:text-rose-100"
+  };
+  toast.className = `pointer-events-auto px-4 py-3 rounded-xl border shadow-lg text-xs font-medium flex items-center justify-between gap-3 transition-all duration-300 ${styles[type] || styles.info}`;
+  toast.innerHTML = `<span>${message}</span>`;
+  container.appendChild(toast);
+  setTimeout(() => {
+    toast.style.opacity = "0";
+    toast.style.transform = "translateY(8px)";
+    setTimeout(() => toast.remove(), 250);
+  }, 3400);
+}
+
+function celebrate() {
+  if (typeof confetti === "function") {
+    confetti({ particleCount: 55, spread: 60, origin: { y: 0.72 }, colors: ["#6366f1", "#10b981", "#f59e0b", "#8b5cf6"] });
+  }
+}
+
+// ==================== WEB AUDIO API RELAXING SOUNDSCAPES & CHIME ====================
+let audioCtx = null;
+let masterGain = null;
+let activeSoundId = null;
+let activeNodes = [];
+let isMuted = false;
+let masterVolume = 0.45;
+
+function ensureAudioContext() {
+  if (!audioCtx) {
+    const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+    if (!AudioContextClass) return null;
+    audioCtx = new AudioContextClass();
+    masterGain = audioCtx.createGain();
+    masterGain.gain.value = isMuted ? 0 : masterVolume;
+    masterGain.connect(audioCtx.destination);
+  }
+  if (audioCtx.state === "suspended") {
+    audioCtx.resume();
+  }
+  return audioCtx;
+}
+
+function stopAmbientSound() {
+  activeNodes.forEach(n => {
+    try { if (n.stop) n.stop(); } catch (e) {}
+    try { if (n.disconnect) n.disconnect(); } catch (e) {}
+  });
+  activeNodes = [];
+  activeSoundId = null;
+  const wave = document.getElementById("audio-wave");
+  if (wave) { wave.classList.add("hidden"); wave.classList.remove("flex"); }
+  renderSoundGrid();
+}
+
+function createNoiseBuffer(ctx, type) {
+  const bufferSize = ctx.sampleRate * 3;
+  const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+  const data = buffer.getChannelData(0);
+  let lastOut = 0;
+  let b0 = 0, b1 = 0, b2 = 0;
+  for (let i = 0; i < bufferSize; i++) {
+    const white = Math.random() * 2 - 1;
+    if (type === "brown") {
+      data[i] = (lastOut + 0.02 * white) / 1.02;
+      lastOut = data[i];
+      data[i] *= 2.8;
+    } else {
+      // Soft pink noise
+      b0 = 0.997 * b0 + white * 0.029;
+      b1 = 0.985 * b1 + white * 0.032;
+      b2 = 0.950 * b2 + white * 0.048;
+      data[i] = (b0 + b1 + b2 + white * 0.015) * 1.4;
+    }
+  }
+  return buffer;
+}
+
+function playAmbientSound(id) {
+  if (activeSoundId === id) {
+    stopAmbientSound();
+    return;
+  }
+  stopAmbientSound();
+  const ctx = ensureAudioContext();
+  if (!ctx) {
+    showToast("Web Audio is not supported in this browser.", "warn");
+    return;
+  }
+
+  activeSoundId = id;
+  if (id === "rain") {
+    const src = ctx.createBufferSource();
+    src.buffer = createNoiseBuffer(ctx, "pink");
+    src.loop = true;
+    const filter = ctx.createBiquadFilter();
+    filter.type = "bandpass";
+    filter.frequency.value = 950;
+    filter.Q.value = 0.7;
+    const gain = ctx.createGain();
+    gain.gain.value = 0.55;
+    src.connect(filter); filter.connect(gain); gain.connect(masterGain);
+    src.start();
+    activeNodes.push(src, filter, gain);
+  } else if (id === "brown") {
+    const src = ctx.createBufferSource();
+    src.buffer = createNoiseBuffer(ctx, "brown");
+    src.loop = true;
+    const filter = ctx.createBiquadFilter();
+    filter.type = "lowpass";
+    filter.frequency.value = 340;
+    const gain = ctx.createGain();
+    gain.gain.value = 0.65;
+    src.connect(filter); filter.connect(gain); gain.connect(masterGain);
+    src.start();
+    activeNodes.push(src, filter, gain);
+  } else if (id === "pad") {
+    const freqs = [174, 261.63, 329.63]; // Calm warm triad
+    freqs.forEach((f, idx) => {
+      const osc = ctx.createOscillator();
+      osc.type = idx === 0 ? "sine" : "triangle";
+      osc.frequency.value = f;
+      const filter = ctx.createBiquadFilter();
+      filter.type = "lowpass";
+      filter.frequency.value = 520;
+      const gain = ctx.createGain();
+      gain.gain.value = idx === 0 ? 0.14 : 0.06;
+      osc.connect(filter); filter.connect(gain); gain.connect(masterGain);
+      osc.start();
+      activeNodes.push(osc, filter, gain);
+    });
+  } else if (id === "wind") {
+    const src = ctx.createBufferSource();
+    src.buffer = createNoiseBuffer(ctx, "pink");
+    src.loop = true;
+    const filter = ctx.createBiquadFilter();
+    filter.type = "bandpass";
+    filter.frequency.value = 420;
+    filter.Q.value = 2.2;
+    const lfo = ctx.createOscillator();
+    lfo.frequency.value = 0.12;
+    const lfoGain = ctx.createGain();
+    lfoGain.gain.value = 180;
+    lfo.connect(lfoGain);
+    lfoGain.connect(filter.frequency);
+    const gain = ctx.createGain();
+    gain.gain.value = 0.45;
+    src.connect(filter); filter.connect(gain); gain.connect(masterGain);
+    src.start(); lfo.start();
+    activeNodes.push(src, filter, lfo, lfoGain, gain);
+  } else if (id === "alpha") {
+    const oscL = ctx.createOscillator();
+    const oscR = ctx.createOscillator();
+    oscL.type = "sine"; oscR.type = "sine";
+    oscL.frequency.value = 200;
+    oscR.frequency.value = 208; // 8Hz gentle alpha beat
+    const g = ctx.createGain();
+    g.gain.value = 0.11;
+    oscL.connect(g); oscR.connect(g); g.connect(masterGain);
+    oscL.start(); oscR.start();
+    activeNodes.push(oscL, oscR, g);
+  }
+
+  const wave = document.getElementById("audio-wave");
+  if (wave) { wave.classList.remove("hidden"); wave.classList.add("flex"); }
+  renderSoundGrid();
+}
+
+function playGentleChime() {
+  try {
+    const ctx = ensureAudioContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    [523.25, 659.25, 783.99].forEach((freq, i) => {
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.type = "sine";
+      osc.frequency.value = freq;
+      g.gain.setValueAtTime(0.001, now + i * 0.12);
+      g.gain.exponentialRampToValueAtTime(0.12, now + i * 0.12 + 0.04);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + i * 0.12 + 0.7);
+      osc.connect(g); g.connect(ctx.destination);
+      osc.start(now + i * 0.12);
+      osc.stop(now + i * 0.12 + 0.75);
+    });
+  } catch (e) {}
+}
+
+// ==================== FOCUS TIMER ENGINE ====================
+let timerMode = "countdown"; // "countdown" | "stopwatch"
+let countdownDurationSec = 25 * 60;
+let timerSeconds = 25 * 60;
+let timerRunning = false;
+let timerInterval = null;
+const RING_CIRCUMFERENCE = 2 * Math.PI * 88; // 552.92
+
+function formatClock(sec) {
+  const s = Math.max(0, Math.floor(sec));
+  const m = Math.floor(s / 60);
+  const r = s % 60;
+  return `${String(m).padStart(2, "0")}:${String(r).padStart(2, "0")}`;
+}
+
+function updateTimerUI() {
+  document.getElementById("timer-display").textContent = formatClock(timerSeconds);
+  const ring = document.getElementById("timer-ring-progress");
+  if (timerMode === "countdown") {
+    const frac = countdownDurationSec > 0 ? timerSeconds / countdownDurationSec : 0;
+    ring.style.strokeDashoffset = String(RING_CIRCUMFERENCE * (1 - frac));
+  } else {
+    const modFrac = (timerSeconds % 3600) / 3600;
+    ring.style.strokeDashoffset = String(RING_CIRCUMFERENCE * (1 - modFrac));
+  }
+  document.getElementById("timer-start-label").textContent = timerRunning ? "Pause" : "Start";
+  document.getElementById("timer-status-text").textContent = timerRunning
+    ? (timerMode === "countdown" ? "Deep focus in progress" : "Tracking problem time")
+    : (timerSeconds === 0 && timerMode === "countdown" ? "Session complete!" : "Ready to focus");
+}
+
+function stopTimerInterval() {
+  if (timerInterval) {
+    clearInterval(timerInterval);
+    timerInterval = null;
+  }
+  timerRunning = false;
+}
+
+function toggleTimer() {
+  if (timerRunning) {
+    stopTimerInterval();
+    updateTimerUI();
+    return;
+  }
+  if (timerMode === "countdown" && timerSeconds <= 0) {
+    timerSeconds = countdownDurationSec;
+  }
+  timerRunning = true;
+  updateTimerUI();
+  timerInterval = setInterval(() => {
+    if (timerMode === "countdown") {
+      timerSeconds--;
+      if (timerSeconds <= 0) {
+        timerSeconds = 0;
+        stopTimerInterval();
+        state.focusSessions = (state.focusSessions || 0) + 1;
+        saveState();
+        playGentleChime();
+        celebrate();
+        showToast("Focus session complete! +25 XP & +20 Coins earned.", "reward");
+        renderAll();
+      }
+    } else {
+      timerSeconds++;
+    }
+    updateTimerUI();
+  }, 1000);
+}
+
+function resetTimer() {
+  stopTimerInterval();
+  timerSeconds = timerMode === "countdown" ? countdownDurationSec : 0;
+  updateTimerUI();
+}
+
+function setTimerMode(mode) {
+  stopTimerInterval();
+  timerMode = mode;
+  timerSeconds = mode === "countdown" ? countdownDurationSec : 0;
+  document.getElementById("timer-presets-row").classList.toggle("hidden", mode !== "countdown");
+  const cBtn = document.getElementById("mode-countdown-btn");
+  const sBtn = document.getElementById("mode-stopwatch-btn");
+  const activeCls = "bg-white dark:bg-surface-700 text-zinc-900 dark:text-white shadow-sm";
+  const idleCls = "text-zinc-500 dark:text-zinc-400";
+  cBtn.className = `px-3.5 py-1.5 rounded-lg text-xs font-medium transition ${mode === "countdown" ? activeCls : idleCls}`;
+  sBtn.className = `px-3.5 py-1.5 rounded-lg text-xs font-medium transition ${mode === "stopwatch" ? activeCls : idleCls}`;
+  updateTimerUI();
+}
+
+function openProblemInFocus(problemId) {
+  switchTab("focus");
+  const sel = document.getElementById("focus-problem-select");
+  if (sel) {
+    sel.value = String(problemId);
+    updateFocusProblemMeta();
+  }
+}
+
+function updateFocusProblemMeta() {
+  const sel = document.getElementById("focus-problem-select");
+  if (!sel) return;
+  const pid = Number(sel.value);
+  const prob = ALL_PROBLEMS.find(p => p.id === pid) || ALL_PROBLEMS[0];
+  document.getElementById("focus-problem-link").href = `https://leetcode.com/problems/${prob.slug}/`;
+  document.getElementById("focus-problem-hint").textContent = `Java tip: ${prob.hint}`;
+  const markBtn = document.getElementById("timer-mark-solved-btn");
+  const isDone = Boolean(state.solved[prob.id]);
+  markBtn.innerHTML = isDone
+    ? `<i data-lucide="check-circle-2" class="w-4 h-4"></i><span>Solved</span>`
+    : `<i data-lucide="check" class="w-4 h-4"></i><span>Mark Solved</span>`;
+  lucide.createIcons();
+}
+
+// ==================== DAILY REMINDER TICKER ====================
+function updateReminderCountdown() {
+  const el = document.getElementById("reminder-countdown");
+  if (!el) return;
+  if (!state.reminder.enabled) {
+    el.textContent = "Daily reminder paused";
+    return;
+  }
+  const [hh, mm] = (state.reminder.time || "20:30").split(":").map(Number);
+  const now = new Date();
+  const target = new Date(now.getFullYear(), now.getMonth(), now.getDate(), hh, mm, 0);
+  if (target <= now) {
+    // Check if we just crossed the reminder minute today
+    const todayStr = getLocalISODate(now);
+    if (now.getHours() === hh && now.getMinutes() === mm && state.reminder.lastNotifiedDate !== todayStr) {
+      state.reminder.lastNotifiedDate = todayStr;
+      saveState();
+      triggerDailyReminder();
+    }
+    target.setDate(target.getDate() + 1);
+  }
+  const diffMin = Math.ceil((target - now) / 60000);
+  const hrs = Math.floor(diffMin / 60);
+  const mins = diffMin % 60;
+  el.textContent = `Next reminder in ${hrs}h ${mins}m (${state.reminder.time})`;
+}
+
+function triggerDailyReminder() {
+  const todayDay = getTodaySprintDay();
+  const dayObj = SPRINT_DAYS[todayDay - 1];
+  const remaining = dayObj.problems.filter(p => !state.solved[p.id]).length;
+  const msg = remaining > 0
+    ? `DSA Reminder: Day ${todayDay} (${dayObj.topic}) has ${remaining} problem${remaining > 1 ? "s" : ""} left today.`
+    : `Day ${todayDay} is already cleared! Do 1 extra problem for +4 Overdrive consistency.`;
+  playGentleChime();
+  showToast(msg, "info");
+  if ("Notification" in window && Notification.permission === "granted") {
+    try { new Notification("DSA Cadence — Ajit", { body: msg }); } catch (e) {}
+  }
+}
+
+// ==================== MUTATION HANDLERS ====================
+function toggleProblemSolved(problemId) {
+  const prob = ALL_PROBLEMS.find(p => p.id === problemId);
+  if (!prob) return;
+  const dayObj = SPRINT_DAYS[prob.day - 1];
+  const wasDayComplete = dayObj.problems.every(p => Boolean(state.solved[p.id]));
+
+  if (state.solved[problemId]) {
+    delete state.solved[problemId];
+  } else {
+    state.solved[problemId] = { dateSolved: getLocalISODate(), timeSpentSec: 0 };
+    const isNowDayComplete = dayObj.problems.every(p => Boolean(state.solved[p.id]));
+    if (isNowDayComplete && !wasDayComplete) {
+      celebrate();
+      playGentleChime();
+      showToast(`Day ${dayObj.day} (${dayObj.topic}) cleared! +50 Bonus XP & +40 Coins.`, "success");
+    } else if (prob.day > getTodaySprintDay()) {
+      showToast(`Overdrive! Solved ahead of schedule (+4 Consistency Bonus).`, "reward");
+    } else {
+      const coinMap = { Easy: 15, Medium: 30, Hard: 55 };
+      showToast(`Solved #${prob.id} ${prob.title} (+${coinMap[prob.diff]} Coins)`, "success");
+    }
+  }
+  saveState();
+  renderAll();
+}
+
+function toggleHabit(dayNum, key) {
+  if (!state.habits[dayNum]) state.habits[dayNum] = {};
+  state.habits[dayNum][key] = !state.habits[dayNum][key];
+  saveState();
+  renderAll();
+}
+
+function redeemPrize(prizeId) {
+  const allPrizes = [...DEFAULT_PRIZES, ...(state.customPrizes || [])];
+  const prize = allPrizes.find(p => p.id === prizeId);
+  if (!prize) return;
+  const metrics = computeMetrics();
+  if (metrics.availableCoins < prize.cost) {
+    showToast(`Need ${prize.cost - metrics.availableCoins} more Coins to claim "${prize.title}".`, "warn");
+    return;
+  }
+  state.spentCoins = (state.spentCoins || 0) + prize.cost;
+  state.redemptions = state.redemptions || [];
+  state.redemptions.unshift({
+    title: prize.title,
+    icon: prize.icon || "🎁",
+    cost: prize.cost,
+    date: new Date().toLocaleString("en-US", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })
+  });
+  saveState();
+  celebrate();
+  playGentleChime();
+  showToast(`Claimed "${prize.title}"! Enjoy your reward, Ajit.`, "reward");
+  renderAll();
+}
+
+// ==================== RENDER FUNCTIONS ====================
+function renderQuote() {
+  const q = QUOTES[state.quoteIndex % QUOTES.length];
+  document.getElementById("quote-text").textContent = `"${q.text}"`;
+  document.getElementById("quote-author").textContent = `— ${q.author}`;
+}
+
+function renderHeaderAndStats(metrics) {
+  document.getElementById("header-consistency-val").textContent = String(metrics.consistencyScore);
+  const dot = document.getElementById("header-consistency-dot");
+  dot.className = `w-2 h-2 rounded-full ${metrics.barClass}`;
+  document.getElementById("header-coins-val").textContent = String(metrics.availableCoins);
+  document.getElementById("sprint-solved-count").textContent = `${metrics.totalSolved} / ${ALL_PROBLEMS.length}`;
+
+  // Consistency Card
+  document.getElementById("consistency-score-big").textContent = String(metrics.consistencyScore);
+  const tierEl = document.getElementById("consistency-tier");
+  tierEl.textContent = metrics.tier;
+  tierEl.className = `text-[11px] font-mono px-2 py-0.5 rounded-full ${metrics.tierClass}`;
+  const bar = document.getElementById("consistency-bar");
+  bar.className = `h-full rounded-full transition-all duration-300 ${metrics.barClass}`;
+  bar.style.width = `${Math.min(100, metrics.consistencyScore)}%`;
+
+  document.getElementById("stat-streak").textContent = `${metrics.streak}d`;
+  document.getElementById("stat-days-cleared").textContent = `${metrics.daysCleared} / ${SPRINT_DAYS.length}`;
+  document.getElementById("stat-missed").textContent = String(metrics.missedDays);
+  document.getElementById("stat-extra").textContent = String(metrics.extraProblems);
+}
+
+function renderCalendarStrip(metrics) {
+  const strip = document.getElementById("calendar-strip");
+  strip.innerHTML = SPRINT_DAYS.map(d => {
+    const solvedCount = d.problems.filter(p => Boolean(state.solved[p.id])).length;
+    const total = d.problems.length;
+    const isComplete = solvedCount === total;
+    const isPartial = solvedCount > 0 && !isComplete;
+    const isPast = d.day < metrics.todayDay;
+    const isFuture = d.day > metrics.todayDay;
+    const isSelected = d.day === selectedDay;
+    const isToday = d.day === metrics.todayDay;
+
+    let bg = "bg-zinc-100 dark:bg-surface-850 text-zinc-600 dark:text-zinc-400 border-zinc-200 dark:border-zinc-800";
+    if (isComplete && isFuture) bg = "bg-violet-500 text-white border-violet-500";
+    else if (isComplete) bg = "bg-emerald-500 text-white border-emerald-500";
+    else if (isPartial && isFuture) bg = "bg-violet-500/25 text-violet-700 dark:text-violet-300 border-violet-500/40";
+    else if (isPartial) bg = "bg-amber-500/80 text-white border-amber-500";
+    else if (isPast && solvedCount === 0) bg = "bg-rose-500/80 text-white border-rose-500";
+
+    const ring = isSelected
+      ? "ring-2 ring-indigo-500 ring-offset-2 ring-offset-white dark:ring-offset-surface-900"
+      : (isToday ? "ring-1 ring-indigo-400/70" : "");
+
+    return `
+      <button type="button" data-day="${d.day}" title="Day ${d.day} (${formatShortDate(d.date)}): ${d.topic} — ${solvedCount}/${total}"
+        class="cal-day-btn h-10 rounded-lg border text-center flex flex-col items-center justify-center transition hover:scale-105 ${bg} ${ring}">
+        <span class="text-[11px] font-mono font-semibold leading-none">${d.day}</span>
+        <span class="text-[9px] opacity-80 leading-none mt-0.5">${formatShortDate(d.date).split(" ")[1]}</span>
+      </button>
+    `;
+  }).join("");
+}
+
+function diffBadge(diff) {
+  if (diff === "Easy") return "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20";
+  if (diff === "Medium") return "bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20";
+  return "bg-rose-500/10 text-rose-600 dark:text-rose-400 border-rose-500/20";
+}
+
+function renderSelectedDay(metrics) {
+  const d = SPRINT_DAYS[selectedDay - 1];
+  const solvedCount = d.problems.filter(p => Boolean(state.solved[p.id])).length;
+  const total = d.problems.length;
+  const pct = total ? Math.round((solvedCount / total) * 100) : 0;
+
+  document.getElementById("day-badge").textContent = `Day ${d.day} of ${SPRINT_DAYS.length}`;
+  document.getElementById("day-date-label").textContent = formatReadableDate(d.date);
+  document.getElementById("day-topic-title").textContent = d.topic;
+  document.getElementById("day-topic-note").textContent = d.note;
+  document.getElementById("day-quota-text").textContent = `${solvedCount} / ${total} solved (${pct}%)`;
+  document.getElementById("day-progress-bar").style.width = `${pct}%`;
+
+  const pill = document.getElementById("day-status-pill");
+  if (solvedCount === total) {
+    pill.textContent = "Cleared";
+    pill.className = "text-[11px] px-2 py-0.5 rounded-full font-medium bg-emerald-500/10 text-emerald-600 dark:text-emerald-400";
+  } else if (d.day === metrics.todayDay) {
+    pill.textContent = "Today";
+    pill.className = "text-[11px] px-2 py-0.5 rounded-full font-medium bg-indigo-500/10 text-indigo-600 dark:text-indigo-400";
+  } else if (d.day < metrics.todayDay) {
+    pill.textContent = solvedCount === 0 ? "Missed" : "Partial";
+    pill.className = "text-[11px] px-2 py-0.5 rounded-full font-medium bg-rose-500/10 text-rose-600 dark:text-rose-400";
+  } else {
+    pill.textContent = "Ahead (+4/prob)";
+    pill.className = "text-[11px] px-2 py-0.5 rounded-full font-medium bg-violet-500/10 text-violet-600 dark:text-violet-400";
+  }
+
+  document.getElementById("prev-day-btn").disabled = selectedDay <= 1;
+  document.getElementById("next-day-btn").disabled = selectedDay >= SPRINT_DAYS.length;
+
+  // Problems list
+  const listEl = document.getElementById("day-problems-list");
+  listEl.innerHTML = d.problems.map(p => {
+    const done = Boolean(state.solved[p.id]);
+    const hintOpen = Boolean(expandedHints[p.id]);
+    const compHtml = p.companies.slice(0, 4).map(c =>
+      `<span class="text-[10px] px-1.5 py-0.5 rounded bg-zinc-100 dark:bg-surface-800 text-zinc-600 dark:text-zinc-400">${c}</span>`
+    ).join("");
+
+    return `
+      <div class="rounded-xl border transition p-3.5 ${done ? 'border-emerald-500/30 bg-emerald-500/[0.03]' : 'border-zinc-200 dark:border-zinc-800 bg-zinc-50/50 dark:bg-surface-850/60 hover:border-zinc-300 dark:hover:border-zinc-700'}">
+        <div class="flex items-start gap-3">
+          <button type="button" data-solve-id="${p.id}" aria-label="Toggle solved for ${p.title}"
+            class="solve-toggle-btn mt-0.5 w-5 h-5 rounded-md border flex items-center justify-center shrink-0 transition ${done ? 'bg-emerald-500 border-emerald-500 text-white' : 'border-zinc-300 dark:border-zinc-600 hover:border-indigo-500'}">
+            ${done ? '<i data-lucide="check" class="w-3.5 h-3.5"></i>' : ''}
+          </button>
+          <div class="flex-1 min-w-0">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <a href="https://leetcode.com/problems/${p.slug}/" target="_blank" rel="noopener noreferrer"
+                class="text-sm font-medium hover:text-indigo-600 dark:hover:text-indigo-400 transition flex items-center gap-1.5 ${done ? 'line-through text-zinc-400 dark:text-zinc-500' : ''}">
+                <span class="font-mono text-xs text-zinc-400">#${p.id}</span>
+                <span>${p.title}</span>
+                <i data-lucide="external-link" class="w-3 h-3 opacity-50"></i>
+              </a>
+              <span class="text-[11px] font-mono px-2 py-0.5 rounded-full border ${diffBadge(p.diff)}">${p.diff}</span>
+            </div>
+
+            <div class="flex flex-wrap items-center justify-between gap-2 mt-2">
+              <div class="flex flex-wrap items-center gap-1">${compHtml}</div>
+              <div class="flex items-center gap-1.5">
+                <button type="button" data-hint-id="${p.id}"
+                  class="hint-toggle-btn text-[11px] px-2 py-1 rounded-md text-zinc-500 dark:text-zinc-400 hover:bg-zinc-200/70 dark:hover:bg-surface-800 transition">
+                  ${hintOpen ? "Hide Java Hint" : "Java Hint"}
+                </button>
+                <button type="button" data-focus-id="${p.id}"
+                  class="focus-launch-btn text-[11px] px-2 py-1 rounded-md bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 hover:bg-indigo-500/20 font-medium transition">
+                  Focus
+                </button>
+              </div>
+            </div>
+
+            ${hintOpen ? `<div class="mt-2.5 p-2.5 rounded-lg bg-zinc-100 dark:bg-surface-900 border border-zinc-200/70 dark:border-zinc-800 text-xs font-mono text-zinc-700 dark:text-zinc-300">${p.hint}</div>` : ""}
+          </div>
+        </div>
+      </div>
+    `;
+  }).join("");
+
+  // Daily Habits
+  const dayHabits = state.habits[selectedDay] || {};
+  const habitsDone = DAILY_HABITS.filter(h => Boolean(dayHabits[h.key])).length;
+  document.getElementById("habits-count").textContent = `${habitsDone} / ${DAILY_HABITS.length}`;
+  document.getElementById("daily-habits-list").innerHTML = DAILY_HABITS.map(h => {
+    const checked = Boolean(dayHabits[h.key]);
+    return `
+      <button type="button" data-habit-key="${h.key}"
+        class="habit-toggle-btn w-full text-left flex items-center gap-2.5 p-2.5 rounded-xl border transition text-xs ${checked ? 'border-emerald-500/30 bg-emerald-500/5 text-zinc-400 line-through' : 'border-zinc-200/80 dark:border-zinc-800 hover:bg-zinc-50 dark:hover:bg-surface-850'}">
+        <span class="w-4 h-4 rounded border flex items-center justify-center shrink-0 ${checked ? 'bg-emerald-500 border-emerald-500 text-white' : 'border-zinc-300 dark:border-zinc-600'}">
+          ${checked ? '<i data-lucide="check" class="w-3 h-3"></i>' : ''}
+        </span>
+        <span>${h.label}</span>
+      </button>
+    `;
+  }).join("");
+}
+
+function renderCompaniesTab() {
+  const pillsEl = document.getElementById("company-pills");
+  pillsEl.innerHTML = COMPANIES.map(c => {
+    const subset = c === "All" ? ALL_PROBLEMS : ALL_PROBLEMS.filter(p => p.companies.includes(c));
+    const solved = subset.filter(p => Boolean(state.solved[p.id])).length;
+    const active = c === selectedCompany;
+    return `
+      <button type="button" data-company="${c}"
+        class="company-pill-btn px-3 py-1.5 rounded-full text-xs font-medium border transition flex items-center gap-1.5 ${active ? 'bg-indigo-600 text-white border-indigo-600' : 'bg-zinc-50 dark:bg-surface-850 border-zinc-200 dark:border-zinc-800 text-zinc-700 dark:text-zinc-300 hover:border-indigo-500/50'}">
+        <span>${c}</span>
+        <span class="font-mono text-[10px] ${active ? 'text-indigo-200' : 'text-zinc-400'}">${solved}/${subset.length}</span>
+      </button>
+    `;
+  }).join("");
+
+  const q = (document.getElementById("company-search-input").value || "").trim().toLowerCase();
+  const diffFilter = document.getElementById("company-diff-filter").value;
+  const statusFilter = document.getElementById("company-status-filter").value;
+
+  const baseList = selectedCompany === "All"
+    ? ALL_PROBLEMS
+    : ALL_PROBLEMS.filter(p => p.companies.includes(selectedCompany));
+
+  const baseSolved = baseList.filter(p => Boolean(state.solved[p.id])).length;
+  const basePct = baseList.length ? Math.round((baseSolved / baseList.length) * 100) : 0;
+  document.getElementById("active-company-name").textContent = selectedCompany === "All" ? "All Target Companies" : `${selectedCompany} High-Frequency Set`;
+  document.getElementById("active-company-ratio").textContent = `${baseSolved} / ${baseList.length} (${basePct}%)`;
+  document.getElementById("active-company-bar").style.width = `${basePct}%`;
+
+  const filtered = baseList.filter(p => {
+    if (diffFilter !== "All" && p.diff !== diffFilter) return false;
+    const isDone = Boolean(state.solved[p.id]);
+    if (statusFilter === "Solved" && !isDone) return false;
+    if (statusFilter === "Todo" && isDone) return false;
+    if (q && !p.title.toLowerCase().includes(q) && !String(p.id).includes(q) && !p.topic.toLowerCase().includes(q)) return false;
+    return true;
+  });
+
+  const listEl = document.getElementById("company-problems-list");
+  if (!filtered.length) {
+    listEl.innerHTML = `<div class="py-10 text-center text-xs text-zinc-500">No problems match your current filters.</div>`;
+    return;
+  }
+
+  listEl.innerHTML = filtered.map(p => {
+    const done = Boolean(state.solved[p.id]);
+    return `
+      <div class="py-3 flex items-center justify-between gap-3">
+        <div class="flex items-center gap-3 min-w-0">
+          <button type="button" data-solve-id="${p.id}"
+            class="solve-toggle-btn w-5 h-5 rounded-md border flex items-center justify-center shrink-0 transition ${done ? 'bg-emerald-500 border-emerald-500 text-white' : 'border-zinc-300 dark:border-zinc-600 hover:border-indigo-500'}">
+            ${done ? '<i data-lucide="check" class="w-3.5 h-3.5"></i>' : ''}
+          </button>
+          <div class="min-w-0">
+            <a href="https://leetcode.com/problems/${p.slug}/" target="_blank" rel="noopener noreferrer"
+              class="text-xs sm:text-sm font-medium hover:text-indigo-600 dark:hover:text-indigo-400 truncate block ${done ? 'line-through text-zinc-400' : ''}">
+              <span class="font-mono text-zinc-400 mr-1">#${p.id}</span>${p.title}
+            </a>
+            <div class="flex items-center gap-2 text-[11px] text-zinc-500 dark:text-zinc-400 mt-0.5">
+              <span>Day ${p.day}</span>
+              <span>·</span>
+              <span class="truncate">${p.topic}</span>
+            </div>
+          </div>
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+          <span class="text-[11px] font-mono px-2 py-0.5 rounded-full border ${diffBadge(p.diff)}">${p.diff}</span>
+          <button type="button" data-focus-id="${p.id}"
+            class="focus-launch-btn px-2 py-1 rounded-md text-[11px] bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 hover:bg-indigo-500/20 transition">
+            Focus
+          </button>
+        </div>
+      </div>
+    `;
+  }).join("");
+}
+
+function renderSoundGrid() {
+  const grid = document.getElementById("sound-grid");
+  if (!grid) return;
+  grid.innerHTML = AMBIENT_SOUNDS.map(s => {
+    const active = activeSoundId === s.id;
+    return `
+      <button type="button" data-sound-id="${s.id}"
+        class="sound-btn p-3 rounded-xl border text-left transition flex flex-col gap-1 ${active ? 'border-indigo-500 bg-indigo-500/10 text-indigo-600 dark:text-indigo-300' : 'border-zinc-200 dark:border-zinc-800 bg-zinc-50/70 dark:bg-surface-850 hover:border-zinc-300 dark:hover:border-zinc-700'}">
+        <div class="flex items-center justify-between">
+          <i data-lucide="${s.icon}" class="w-4 h-4"></i>
+          ${active ? '<span class="w-2 h-2 rounded-full bg-indigo-500"></span>' : ''}
+        </div>
+        <span class="text-xs font-semibold mt-1">${s.name}</span>
+        <span class="text-[10px] text-zinc-500 dark:text-zinc-400">${s.desc}</span>
+      </button>
+    `;
+  }).join("");
+  lucide.createIcons();
+}
+
+function renderFocusSelect() {
+  const sel = document.getElementById("focus-problem-select");
+  if (!sel) return;
+  const prevVal = sel.value;
+  sel.innerHTML = ALL_PROBLEMS.map(p => {
+    const mark = state.solved[p.id] ? "✓ " : "";
+    return `<option value="${p.id}">Day ${p.day} · ${mark}#${p.id} ${p.title} (${p.diff})</option>`;
+  }).join("");
+
+  if (prevVal && ALL_PROBLEMS.some(p => String(p.id) === prevVal)) {
+    sel.value = prevVal;
+  } else {
+    const firstUnsolved = ALL_PROBLEMS.find(p => p.day === selectedDay && !state.solved[p.id]) || ALL_PROBLEMS[0];
+    sel.value = String(firstUnsolved.id);
+  }
+  updateFocusProblemMeta();
+}
+
+function renderRewardsTab(metrics) {
+  document.getElementById("rank-title").textContent = `Level ${metrics.level} · ${metrics.rankName}`;
+  document.getElementById("rank-xp-next").textContent = `${metrics.xpInLevel} / 300 XP`;
+  document.getElementById("rank-xp-bar").style.width = `${Math.round((metrics.xpInLevel / 300) * 100)}%`;
+  document.getElementById("rewards-coins-big").textContent = String(metrics.availableCoins);
+  document.getElementById("rewards-focus-count").textContent = String(state.focusSessions || 0);
+
+  const allPrizes = [...DEFAULT_PRIZES, ...(state.customPrizes || [])];
+  document.getElementById("prize-shop-grid").innerHTML = allPrizes.map(pr => {
+    const canAfford = metrics.availableCoins >= pr.cost;
+    return `
+      <div class="p-4 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50/50 dark:bg-surface-850 flex flex-col justify-between gap-3">
+        <div class="flex items-start gap-3">
+          <span class="text-2xl leading-none">${pr.icon || "🎁"}</span>
+          <div class="min-w-0">
+            <div class="text-xs sm:text-sm font-semibold leading-snug">${pr.title}</div>
+            <div class="text-xs font-mono text-amber-600 dark:text-amber-400 mt-1">${pr.cost} Coins</div>
+          </div>
+        </div>
+        <button type="button" data-prize-id="${pr.id}"
+          class="redeem-prize-btn w-full py-1.5 rounded-lg text-xs font-semibold transition ${canAfford ? 'bg-indigo-600 hover:bg-indigo-500 text-white' : 'bg-zinc-200 dark:bg-surface-800 text-zinc-500 cursor-not-allowed'}">
+          ${canAfford ? "Redeem Prize" : `Need ${pr.cost - metrics.availableCoins} more`}
+        </button>
+      </div>
+    `;
+  }).join("");
+
+  // Milestone Badges
+  const topicDone = (kw) => ALL_PROBLEMS.filter(p => p.topic.includes(kw) && state.solved[p.id]).length;
+  const topicTotal = (kw) => ALL_PROBLEMS.filter(p => p.topic.includes(kw)).length;
+
+  const badges = [
+    { name: "First Commit", desc: "Solve your first LeetCode problem", cur: Math.min(1, metrics.totalSolved), goal: 1 },
+    { name: "Arrays & Hashing Pro", desc: "Complete all Arrays & Hashing days", cur: topicDone("Arrays") + topicDone("Hashing"), goal: topicTotal("Arrays") + topicTotal("Hashing") },
+    { name: "7-Day Iron Streak", desc: "Maintain a 7-day coding streak", cur: Math.min(7, metrics.streak), goal: 7 },
+    { name: "Overdrive Coder", desc: "Solve 3+ problems ahead of schedule", cur: Math.min(3, metrics.extraProblems), goal: 3 },
+    { name: "Tree Whisperer", desc: "Solve 10+ Binary Tree / BST problems", cur: Math.min(10, topicDone("Tree")), goal: 10 },
+    { name: "Graph Navigator", desc: "Solve 8+ Graph & Shortest Path problems", cur: Math.min(8, topicDone("Graph") + topicDone("Topological")), goal: 8 },
+    { name: "DP Tactician", desc: "Solve 10+ Dynamic Programming problems", cur: Math.min(10, topicDone("DP")), goal: 10 },
+    { name: "Jan 10 Finisher", desc: "Complete all 119 sprint problems", cur: metrics.totalSolved, goal: ALL_PROBLEMS.length }
+  ];
+
+  document.getElementById("badges-grid").innerHTML = badges.map(b => {
+    const unlocked = b.cur >= b.goal && b.goal > 0;
+    const pct = b.goal ? Math.round((b.cur / b.goal) * 100) : 0;
+    return `
+      <div class="p-3.5 rounded-xl border ${unlocked ? 'border-emerald-500/40 bg-emerald-500/5' : 'border-zinc-200 dark:border-zinc-800 bg-zinc-50/50 dark:bg-surface-850'}">
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-xs font-semibold ${unlocked ? 'text-emerald-600 dark:text-emerald-400' : ''}">${unlocked ? '★ ' : ''}${b.name}</span>
+          <span class="text-[11px] font-mono text-zinc-500">${b.cur}/${b.goal}</span>
+        </div>
+        <p class="text-[11px] text-zinc-500 dark:text-zinc-400 mt-0.5">${b.desc}</p>
+        <div class="h-1 rounded-full bg-zinc-200 dark:bg-surface-700 overflow-hidden mt-2">
+          <div class="h-full ${unlocked ? 'bg-emerald-500' : 'bg-indigo-500'} rounded-full" style="width: ${pct}%"></div>
+        </div>
+      </div>
+    `;
+  }).join("");
+
+  // Redemption Log
+  const logEl = document.getElementById("redemption-log");
+  if (!state.redemptions || !state.redemptions.length) {
+    logEl.innerHTML = `<p class="text-xs text-zinc-500">No prizes claimed yet. Solve problems to earn Coins and treat yourself!</p>`;
+  } else {
+    logEl.innerHTML = state.redemptions.slice(0, 12).map(r => `
+      <div class="p-2.5 rounded-lg bg-zinc-50 dark:bg-surface-850 border border-zinc-100 dark:border-zinc-800 flex items-center justify-between gap-2">
+        <div class="min-w-0 truncate"><span class="mr-1.5">${r.icon}</span><span class="text-zinc-800 dark:text-zinc-200 font-medium">${r.title}</span></div>
+        <span class="font-mono text-[10px] text-zinc-400 shrink-0">${r.date}</span>
+      </div>
+    `).join("");
+  }
+}
+
+function renderToolkitTab() {
+  document.getElementById("java-idioms-list").innerHTML = JAVA_IDIOMS.map((item, idx) => `
+    <button type="button" data-idiom-idx="${idx}"
+      class="idiom-copy-btn w-full text-left p-3 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50/70 dark:bg-surface-850 hover:border-indigo-500/50 transition group">
+      <div class="flex items-center justify-between text-[11px] text-zinc-500 dark:text-zinc-400 mb-1">
+        <span class="font-medium">${item.title}</span>
+        <span class="opacity-0 group-hover:opacity-100 text-indigo-500 transition">Click to copy</span>
+      </div>
+      <code class="text-xs font-mono text-zinc-800 dark:text-zinc-200 break-all">${item.code}</code>
+    </button>
+  `).join("");
+
+  // Group into 16 clean topics
+  const groups = [
+    { name: "Arrays & Hashing", days: [1, 2, 3] },
+    { name: "Two Pointers", days: [4, 5] },
+    { name: "Sliding Window", days: [6, 7] },
+    { name: "Stack & Monotonic", days: [8, 9, 10] },
+    { name: "Binary Search", days: [11, 12] },
+    { name: "Linked Lists", days: [13, 14, 15] },
+    { name: "Binary Trees & BST", days: [16, 17, 18, 19, 20] },
+    { name: "Tries", days: [21] },
+    { name: "Heap / Priority Queue", days: [22, 23] },
+    { name: "Backtracking", days: [24, 25] },
+    { name: "Graphs & Shortest Path", days: [26, 27, 28, 29] },
+    { name: "1-D Dynamic Prog.", days: [30, 31, 32] },
+    { name: "2-D Dynamic Prog.", days: [33, 34] },
+    { name: "Greedy", days: [35] },
+    { name: "Intervals", days: [36] },
+    { name: "Math, Matrix & Bits", days: [37, 38] }
+  ];
+
+  document.getElementById("topic-coverage-grid").innerHTML = groups.map(g => {
+    const probs = ALL_PROBLEMS.filter(p => g.days.includes(p.day));
+    const solved = probs.filter(p => Boolean(state.solved[p.id])).length;
+    const pct = probs.length ? Math.round((solved / probs.length) * 100) : 0;
+    return `
+      <button type="button" data-jump-day="${g.days[0]}"
+        class="topic-jump-btn text-left p-3 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50/50 dark:bg-surface-850 hover:border-indigo-500/50 transition">
+        <div class="flex items-center justify-between text-xs mb-1.5">
+          <span class="font-medium truncate">${g.name}</span>
+          <span class="font-mono text-[11px] text-zinc-500">${solved}/${probs.length}</span>
+        </div>
+        <div class="h-1.5 rounded-full bg-zinc-200 dark:bg-surface-700 overflow-hidden">
+          <div class="h-full bg-indigo-500 rounded-full" style="width: ${pct}%"></div>
+        </div>
+      </button>
+    `;
+  }).join("");
+}
+
+function switchTab(tabName) {
+  activeTab = tabName;
+  document.querySelectorAll(".tab-view").forEach(el => el.classList.add("hidden"));
+  const target = document.getElementById(`view-${tabName}`);
+  if (target) target.classList.remove("hidden");
+
+  document.querySelectorAll(".nav-tab").forEach(btn => {
+    const isAct = btn.getAttribute("data-tab") === tabName;
+    btn.className = `nav-tab px-3.5 py-3 text-xs sm:text-sm font-medium border-b-2 transition whitespace-nowrap flex items-center gap-1.5 ${
+      isAct
+        ? "border-indigo-600 text-indigo-600 dark:border-indigo-400 dark:text-indigo-400"
+        : "border-transparent text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100"
+    }`;
+  });
+  if (tabName !== "focus") {
+    document.body.classList.remove("zen-active");
+    document.getElementById("zen-toggle-label").textContent = "Zen Mode";
+  }
+}
+
+function renderAll() {
+  const metrics = computeMetrics();
+  renderQuote();
+  renderHeaderAndStats(metrics);
+  renderCalendarStrip(metrics);
+  renderSelectedDay(metrics);
+  renderCompaniesTab();
+  renderFocusSelect();
+  renderSoundGrid();
+  renderRewardsTab(metrics);
+  renderToolkitTab();
+  updateReminderCountdown();
+  lucide.createIcons();
+}
+
+// ==================== CLIPBOARD HELPER ====================
+function copyTextSafe(text) {
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).then(() => showToast("Copied to clipboard!", "info")).catch(() => fallbackCopy(text));
+  } else {
+    fallbackCopy(text);
+  }
+}
+
+function fallbackCopy(text) {
+  const ta = document.createElement("textarea");
+  ta.value = text;
+  document.body.appendChild(ta);
+  ta.select();
+  try { document.execCommand("copy"); showToast("Copied to clipboard!", "info"); } catch (e) {}
+  ta.remove();
+}
+
+// ==================== EVENT WIRING ====================
+function applyTheme(theme) {
+  state.theme = theme;
+  document.documentElement.classList.toggle("dark", theme === "dark");
+  saveState();
+}
+
+function init() {
+  applyTheme(state.theme || "dark");
+  document.getElementById("reminder-toggle").checked = Boolean(state.reminder.enabled);
+  document.getElementById("reminder-time-input").value = state.reminder.time || "20:30";
+
+  // Navigation tabs
+  document.querySelectorAll(".nav-tab").forEach(btn => {
+    btn.addEventListener("click", () => switchTab(btn.getAttribute("data-tab")));
+  });
+
+  // Header shortcuts
+  document.getElementById("header-consistency-btn").addEventListener("click", () => switchTab("rewards"));
+  document.getElementById("header-coins-btn").addEventListener("click", () => switchTab("rewards"));
+  document.getElementById("header-focus-btn").addEventListener("click", () => switchTab("focus"));
+  document.getElementById("theme-toggle-btn").addEventListener("click", () => {
+    applyTheme(state.theme === "dark" ? "light" : "dark");
+  });
+
+  // Quote rotation (manual + automatic every 15 mins)
+  document.getElementById("next-quote-btn").addEventListener("click", () => {
+    state.quoteIndex = (state.quoteIndex + 1) % QUOTES.length;
+    saveState();
+    renderQuote();
+  });
+  setInterval(() => {
+    state.quoteIndex = (state.quoteIndex + 1) % QUOTES.length;
+    saveState();
+    renderQuote();
+  }, 15 * 60 * 1000);
+
+  // Day navigation
+  document.getElementById("prev-day-btn").addEventListener("click", () => {
+    if (selectedDay > 1) { selectedDay--; renderAll(); }
+  });
+  document.getElementById("next-day-btn").addEventListener("click", () => {
+    if (selectedDay < SPRINT_DAYS.length) { selectedDay++; renderAll(); }
+  });
+  document.getElementById("jump-today-btn").addEventListener("click", () => {
+    selectedDay = getTodaySprintDay();
+    renderAll();
+  });
+
+  // Delegated clicks on Calendar, Problems, Habits, Companies, Sounds, Rewards, Toolkit
+  document.addEventListener("click", (e) => {
+    const calBtn = e.target.closest(".cal-day-btn");
+    if (calBtn) {
+      selectedDay = Number(calBtn.getAttribute("data-day"));
+      renderAll();
+      return;
+    }
+
+    const solveBtn = e.target.closest(".solve-toggle-btn");
+    if (solveBtn) {
+      toggleProblemSolved(Number(solveBtn.getAttribute("data-solve-id")));
+      return;
+    }
+
+    const hintBtn = e.target.closest(".hint-toggle-btn");
+    if (hintBtn) {
+      const id = Number(hintBtn.getAttribute("data-hint-id"));
+      expandedHints[id] = !expandedHints[id];
+      renderAll();
+      return;
+    }
+
+    const focusBtn = e.target.closest(".focus-launch-btn");
+    if (focusBtn) {
+      openProblemInFocus(Number(focusBtn.getAttribute("data-focus-id")));
+      return;
+    }
+
+    const habitBtn = e.target.closest(".habit-toggle-btn");
+    if (habitBtn) {
+      toggleHabit(selectedDay, habitBtn.getAttribute("data-habit-key"));
+      return;
+    }
+
+    const compPill = e.target.closest(".company-pill-btn");
+    if (compPill) {
+      selectedCompany = compPill.getAttribute("data-company");
+      renderCompaniesTab();
+      lucide.createIcons();
+      return;
+    }
+
+    const soundBtn = e.target.closest(".sound-btn");
+    if (soundBtn) {
+      playAmbientSound(soundBtn.getAttribute("data-sound-id"));
+      return;
+    }
+
+    const redeemBtn = e.target.closest(".redeem-prize-btn");
+    if (redeemBtn) {
+      redeemPrize(redeemBtn.getAttribute("data-prize-id"));
+      return;
+    }
+
+    const idiomBtn = e.target.closest(".idiom-copy-btn");
+    if (idiomBtn) {
+      const idx = Number(idiomBtn.getAttribute("data-idiom-idx"));
+      if (JAVA_IDIOMS[idx]) copyTextSafe(JAVA_IDIOMS[idx].code);
+      return;
+    }
+
+    const topicJump = e.target.closest(".topic-jump-btn");
+    if (topicJump) {
+      selectedDay = Number(topicJump.getAttribute("data-jump-day"));
+      switchTab("plan");
+      renderAll();
+      return;
+    }
+  });
+
+  // Company filters
+  document.getElementById("company-search-input").addEventListener("input", () => { renderCompaniesTab(); lucide.createIcons(); });
+  document.getElementById("company-diff-filter").addEventListener("change", () => { renderCompaniesTab(); lucide.createIcons(); });
+  document.getElementById("company-status-filter").addEventListener("change", () => { renderCompaniesTab(); lucide.createIcons(); });
+
+  // Reminder controls
+  document.getElementById("reminder-toggle").addEventListener("change", (e) => {
+    state.reminder.enabled = e.target.checked;
+    if (state.reminder.enabled && "Notification" in window && Notification.permission === "default") {
+      try { Notification.requestPermission(); } catch (err) {}
+    }
+    saveState();
+    updateReminderCountdown();
+  });
+  document.getElementById("reminder-time-input").addEventListener("change", (e) => {
+    state.reminder.time = e.target.value || "20:30";
+    saveState();
+    updateReminderCountdown();
+    showToast(`Daily reminder set for ${state.reminder.time}`, "info");
+  });
+  document.getElementById("test-reminder-btn").addEventListener("click", triggerDailyReminder);
+  setInterval(updateReminderCountdown, 15000);
+
+  // Focus Mode & Timer controls
+  document.getElementById("zen-toggle-btn").addEventListener("click", () => {
+    const active = document.body.classList.toggle("zen-active");
+    document.getElementById("zen-toggle-label").textContent = active ? "Exit Zen" : "Zen Mode";
+  });
+  document.getElementById("focus-problem-select").addEventListener("change", updateFocusProblemMeta);
+  document.getElementById("mode-countdown-btn").addEventListener("click", () => setTimerMode("countdown"));
+  document.getElementById("mode-stopwatch-btn").addEventListener("click", () => setTimerMode("stopwatch"));
+  document.getElementById("timer-start-btn").addEventListener("click", toggleTimer);
+  document.getElementById("timer-reset-btn").addEventListener("click", resetTimer);
+  document.getElementById("timer-mark-solved-btn").addEventListener("click", () => {
+    const pid = Number(document.getElementById("focus-problem-select").value);
+    toggleProblemSolved(pid);
+  });
+
+  document.querySelectorAll(".preset-btn").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const mins = Number(btn.getAttribute("data-mins"));
+      stopTimerInterval();
+      countdownDurationSec = mins * 60;
+      timerSeconds = countdownDurationSec;
+      updateTimerUI();
+    });
+  });
+
+  document.getElementById("set-custom-mins-btn").addEventListener("click", () => {
+    const val = Math.max(1, Math.min(180, Number(document.getElementById("custom-mins-input").value) || 25));
+    stopTimerInterval();
+    countdownDurationSec = val * 60;
+    timerSeconds = countdownDurationSec;
+    updateTimerUI();
+    showToast(`Timer set to ${val} minutes.`, "info");
+  });
+
+  // Sound Volume & Mute
+  document.getElementById("sound-volume-slider").addEventListener("input", (e) => {
+    const v = Number(e.target.value);
+    masterVolume = v / 100;
+    document.getElementById("sound-volume-val").textContent = `${v}%`;
+    if (masterGain && !isMuted) masterGain.gain.value = masterVolume;
+  });
+  document.getElementById("sound-mute-btn").addEventListener("click", () => {
+    isMuted = !isMuted;
+    if (masterGain) masterGain.gain.value = isMuted ? 0 : masterVolume;
+    const icon = document.getElementById("mute-icon");
+    icon.setAttribute("data-lucide", isMuted ? "volume-x" : "volume-2");
+    lucide.createIcons();
+  });
+
+  // Custom Prize Form
+  document.getElementById("open-custom-prize-btn").addEventListener("click", () => {
+    document.getElementById("custom-prize-form").classList.toggle("hidden");
+  });
+  document.getElementById("custom-prize-form").addEventListener("submit", (e) => {
+    e.preventDefault();
+    const title = document.getElementById("prize-title-input").value.trim();
+    const cost = Math.max(10, Number(document.getElementById("prize-cost-input").value) || 100);
+    if (!title) return;
+    state.customPrizes = state.customPrizes || [];
+    state.customPrizes.push({ id: "custom_" + Date.now(), title, cost, icon: "🎁" });
+    saveState();
+    document.getElementById("prize-title-input").value = "";
+    document.getElementById("custom-prize-form").classList.add("hidden");
+    showToast(`Added custom prize "${title}" (${cost} Coins).`, "info");
+    renderAll();
+  });
+
+  // Export / Import Modal
+  const modal = document.getElementById("sync-modal");
+  const textarea = document.getElementById("sync-textarea");
+  const copyBtn = document.getElementById("sync-copy-btn");
+  const applyBtn = document.getElementById("sync-apply-btn");
+
+  document.getElementById("export-data-btn").addEventListener("click", () => {
+    document.getElementById("sync-modal-title").textContent = "Export Progress JSON";
+    document.getElementById("sync-modal-desc").textContent = "Copy this JSON to back up or transfer your progress between phone and laptop.";
+    textarea.value = JSON.stringify(state, null, 2);
+    textarea.readOnly = true;
+    copyBtn.classList.remove("hidden");
+    applyBtn.classList.add("hidden");
+    modal.classList.remove("hidden");
+    modal.classList.add("flex");
+  });
+
+  document.getElementById("import-data-btn").addEventListener("click", () => {
+    document.getElementById("sync-modal-title").textContent = "Import Progress JSON";
+    document.getElementById("sync-modal-desc").textContent = "Paste previously exported JSON below to restore your checklist, coins, and prizes.";
+    textarea.value = "";
+    textarea.readOnly = false;
+    copyBtn.classList.add("hidden");
+    applyBtn.classList.remove("hidden");
+    modal.classList.remove("hidden");
+    modal.classList.add("flex");
+  });
+
+  document.getElementById("close-sync-modal").addEventListener("click", () => {
+    modal.classList.add("hidden");
+    modal.classList.remove("flex");
+  });
+
+  copyBtn.addEventListener("click", () => copyTextSafe(textarea.value));
+
+  applyBtn.addEventListener("click", () => {
+    try {
+      const parsed = JSON.parse(textarea.value);
+      if (!parsed || typeof parsed !== "object") throw new Error("Invalid JSON");
+      state = { ...loadState(), ...parsed };
+      saveState();
+      modal.classList.add("hidden");
+      modal.classList.remove("flex");
+      showToast("Progress imported successfully!", "success");
+      renderAll();
+    } catch (err) {
+      showToast("Invalid JSON format. Please check and try again.", "warn");
+    }
+  });
+
+  setTimerMode("countdown");
+  switchTab("plan");
+  renderAll();
+}
+
+window.addEventListener("DOMContentLoaded", init);
+</script>
+</body>
+</html>
